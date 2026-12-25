@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { BranchRef, ChangeStatus, Commit, FileChange } from '../git/types';
+import { headColor, headUri } from '../vscode/headDecoration';
 import { BranchBadges, describeBranch, TreeEntry } from '../model/tree';
 import { RepoSnapshot } from '../model/repoModel';
 import { RepoHandle } from '../vscode/gitApi';
@@ -99,14 +100,20 @@ export class BranchNode extends vscode.TreeItem {
     } else {
       this.contextValue = 'branch-local';
     }
-    this.iconPath = new vscode.ThemeIcon(
-      branch.isHead ? 'circle-filled' : this.contextValue === 'branch-local-merged' ? 'check' : 'git-branch',
-    );
-    this.description = localizedDescription(branch, {
+    const description = localizedDescription(branch, {
       aheadOfBase: snap.aheadOfBase.get(branch.name),
       merged,
       isBase,
     });
+    if (branch.isHead) {
+      this.iconPath = new vscode.ThemeIcon('pass-filled', headColor());
+      this.resourceUri = headUri(branch.name);
+      // Said in words too, for people who cannot tell the color apart.
+      this.description = [vscode.l10n.t('current'), description].filter(Boolean).join(' · ');
+    } else {
+      this.iconPath = new vscode.ThemeIcon(this.contextValue === 'branch-local-merged' ? 'check' : 'git-branch');
+      this.description = description;
+    }
     this.tooltip = tooltipFor(branch);
   }
 }

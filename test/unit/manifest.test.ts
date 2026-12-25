@@ -44,6 +44,12 @@ describe('package.json update from base contributions', () => {
   });
 });
 
+describe('package.json activation', () => {
+  it('starts with VS Code, so the Activity Bar count shows before the view is opened', () => {
+    expect(pkg.activationEvents).toEqual(['onStartupFinished']);
+  });
+});
+
 describe('docs', () => {
   const readme = readFileSync(join(__dirname, '../../README.md'), 'utf8');
   const changelog = readFileSync(join(__dirname, '../../CHANGELOG.md'), 'utf8');

@@ -69,6 +69,19 @@ suite('branch tree', function () {
     assert.strictEqual(label(folder!), 'feature');
   });
 
+  test('the current branch stands out by icon, color and text', async () => {
+    const children = await kids(await local());
+    const icon = (n?: AnyNode): vscode.ThemeIcon => n!.iconPath as vscode.ThemeIcon;
+    const head = children.find((n) => label(n) === 'topic');
+    assert.strictEqual(icon(head).id, 'pass-filled');
+    assert.strictEqual((icon(head).color as unknown as { id: string } | undefined)?.id, 'charts.green');
+    assert.strictEqual(head!.resourceUri?.scheme, 'junction-head');
+    assert.strictEqual(head!.description, 'current');
+    const other = children.find((n) => label(n) === 'develop');
+    assert.strictEqual(icon(other).color, undefined);
+    assert.strictEqual(other!.resourceUri, undefined);
+  });
+
   async function searchNode(): Promise<AnyNode> {
     const folder = (await kids(await local())).find((n) => n.contextValue === 'folder')!;
     return (await kids(folder)).find((n) => label(n) === 'search')!;

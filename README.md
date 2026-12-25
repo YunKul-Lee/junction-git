@@ -7,6 +7,8 @@ A branch sidebar for Git in VS Code. Browse local and remote branches, switch be
 ## Features
 
 - **Branch tree** with Local and Remote groups, folders by name prefix (`feature/...`), and badges for ahead/behind, merged, and "remote deleted".
+- **Current branch at a glance**: the checked-out branch has a green check icon, a green name and the word "current".
+- **Change count** on the Junction icon in the Activity Bar: how many files are not committed yet, new files included (all open repositories together).
 - **Switch branches** from the tree or with **Junction: Checkout Branch…** in the Command Palette (local branches by recency, then remote branches by commit time).
 - **Create, rename, delete, push, pull** branches from the context menu, with confirmation before anything destructive. Dirty working trees offer to stash.
 - **Merge and rebase** into the current branch, with Continue / Abort buttons and a hand-off to the Source Control conflict view.
@@ -102,11 +104,14 @@ The conflict list also opens from **Open Conflicts** on the status node at the t
 - [ ] Start a conflicting merge, restart VS Code with markers still in a file or the merge finished, and confirm Junction does not push markers and offers a push once the merge is finished.
 - [ ] On a feature branch, run **Update from Base Branch** when the remote base has a conflicting commit, and confirm the conflict list opens and nothing is pushed.
 - [ ] Create a modify/delete conflict (one side deleted the file), pick it in the conflict list, and confirm it opens in the normal editor with a note to edit or delete it and then stage it. Check on VS Code 1.88 and on stable.
+- [ ] Edit a file and add a new one: the number on the Junction icon goes up by two, and disappears after committing. Restart VS Code with changes present and confirm the number shows without opening Junction.
 - [ ] With `"locale": "ko"` (Configure Display Language), the sidebar, notifications, Command Palette titles and settings descriptions appear in Korean.
 
 ## 한국어
 
 Junction for Git은 VS Code 활동 표시줄에서 로컬/원격 브랜치를 보고, 전환하고, 병합 여부를 확인하고, PR을 여는 브랜치 사이드바입니다. 명령 팔레트의 **Junction: 브랜치 체크아웃…** 으로 빠르게 브랜치를 전환할 수 있습니다. 표시 언어를 한국어로 설정하면 UI가 한국어로 표시됩니다. PR은 GitHub, GitLab, Bitbucket(Cloud/Data Center)에서 브라우저로 생성합니다. github.com, gitlab.com, bitbucket.org는 설정 없이 바로 열리고, 사내 서버는 처음 한 번 서버 종류를 고릅니다. PR 기능이 없는 서버는 **이 서버는 PR 기능이 없음**을 고르면 메뉴가 숨겨집니다. squash 병합은 병합됨으로 표시되지 않습니다.
+
+체크아웃된 브랜치는 초록색 체크 아이콘과 이름, **현재** 표시로 강조됩니다. 활동 표시줄의 Junction 아이콘에는 새 파일을 포함해 커밋하지 않은 파일 수가 표시됩니다(열린 저장소 합계).
 
 **기준 브랜치 가져오기**는 원격 기준 브랜치(예: `origin/develop`)를 페치한 뒤 새 커밋 수를 보여주고 현재 브랜치에 병합합니다. 현재 브랜치의 우클릭 메뉴, 뷰의 `…` 메뉴, 명령 팔레트에서 실행할 수 있으며, 푸시하지 않고 로컬 기준 브랜치도 바꾸지 않습니다.
 

@@ -16,7 +16,9 @@
   "extensionDependencies": [
     "vscode.git"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [

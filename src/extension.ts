@@ -1,11 +1,21 @@
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { registerCommands } from './commands/register';
+import { changeBadge } from './model/changeBadge';
 import { BranchTreeProvider } from './views/branchTree';
 import { openExternalUrl } from './vscode/externalUri';
 import { connectGitApi } from './vscode/gitApi';
+import { headDecorations } from './vscode/headDecoration';
 import { updateHasPullRequestContext } from './vscode/prContext';
 
-export async function activate(ctx: vscode.ExtensionContext): Promise<{ tree: BranchTreeProvider; openExternalUrl: typeof openExternalUrl }> {
+/** Exposed for the extension tests (the test project cannot import from src/). */
+interface TestApi {
+  tree: BranchTreeProvider;
+  openExternalUrl: typeof openExternalUrl;
+  badge(): vscode.ViewBadge | undefined;
+}
+
+export async function activate(ctx: vscode.ExtensionContext): Promise<TestApi> {
   const output = vscode.window.createOutputChannel('Junction');
   const log = (line: string): void => output.appendLine(line);
   const conn = await connectGitApi(log);
@@ -17,7 +27,19 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<{ tree: Br
     void vscode.commands.executeCommand('setContext', 'junction.filterActive', !!text);
   };
 
+  const updateBadge = (): void => {
+    const badge = changeBadge(conn.repos().map((r) => ({ name: path.basename(r.root.fsPath), count: r.uncommittedCount() })));
+    treeView.badge = badge && {
+      value: badge.value,
+      tooltip: [vscode.l10n.t('{0} uncommitted files', badge.value), ...badge.breakdown].join('\n'),
+    };
+  };
+  updateBadge();
+
   ctx.subscriptions.push(
+    conn.onDidChangeRepos(updateBadge),
+    conn.onDidChangeStatus(updateBadge),
+    vscode.window.registerFileDecorationProvider(headDecorations),
     output,
     conn,
     tree,
@@ -40,8 +62,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<{ tree: Br
     }),
   );
   registerCommands(ctx, { tree, conn, output });
-  // `openExternalUrl` is exposed for the extension tests (the test project cannot import from src/).
-  return { tree, openExternalUrl };
+  return { tree, openExternalUrl, badge: () => treeView.badge };
 }
 
 export function deactivate(): void {}
