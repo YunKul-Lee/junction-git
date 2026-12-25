@@ -71,6 +71,11 @@ export async function fetchRemote(git: Git, remote: string): Promise<void> {
   await git.run(['fetch', '--', remote]);
 }
 
+/** Fetches one branch and updates its tracking ref; fails when the remote no longer has it. */
+export async function fetchBranch(git: Git, remote: string, branch: string): Promise<void> {
+  await git.run(['fetch', '--', remote, `refs/heads/${branch}`]);
+}
+
 /** Sha of the remote-tracking ref for `dest` on `remote`, or undefined when it does not exist. */
 export async function remoteTip(git: Git, remote: string, dest: string): Promise<string | undefined> {
   try {

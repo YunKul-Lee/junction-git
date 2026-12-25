@@ -46,6 +46,60 @@ export async function mergeIntoCurrentFlow(c: FlowCtx, b: BranchRef, opts: { con
   }
 }
 
+/** Fetches the base branch and merges it into the current branch. Never pushes or moves the local base branch. */
+export async function updateFromBaseFlow(c: FlowCtx, opts: { confirm: boolean }): Promise<MergeResult> {
+  const { git, ui, snap } = c;
+  if (snap.state.rebase || snap.state.merging) {
+    ui.error({ key: 'A rebase or merge is in progress.' });
+    return 'failed';
+  }
+  const head = snap.state.head;
+  if (head === undefined) {
+    ui.error({ key: 'Switch to a branch first.' });
+    return 'failed';
+  }
+  const base = snap.base;
+  const from = base?.remoteRef
+    ? snap.branches.find((b) => b.kind === 'remote' && b.name === base.remoteRef)
+    : snap.branches.find((b) => b.kind === 'local' && b.name === base?.local);
+  if (!base || !from) {
+    ui.error({ key: 'No base branch found. Set junction.baseBranch in Settings.' });
+    return 'failed';
+  }
+  if (head === base.local) {
+    ui.info({ key: '{0} is the base branch. Use Sync Base Branch to update it.', args: [head] });
+    return 'done';
+  }
+  if (snap.state.dirty) {
+    ui.error({ key: 'Commit or stash your changes first.' });
+    return 'failed';
+  }
+  if (from.remote) {
+    try {
+      await ops.fetchBranch(git, from.remote, from.shortName);
+    } catch (e) {
+      ui.error({ key: 'Fetch failed.' }, e);
+      return 'failed';
+    }
+  }
+  const count = await ops.countNotIn(git, fullRef(from), head);
+  if (count === 0) {
+    ui.info({ key: '{0} is already up to date with {1}.', args: [head, from.name] });
+    return 'done';
+  }
+  if (opts.confirm) {
+    const choice = await ui.confirm(
+      { key: 'Merge {1} new commits from {0} into {2}?', args: [from.name, count, head] },
+      [{ key: 'Merge' }],
+      { modal: true },
+    );
+    if (choice === undefined) {
+      return 'cancelled';
+    }
+  }
+  return mergeIntoCurrentFlow(c, from, { confirm: false });
+}
+
 export async function rebaseCurrentOntoFlow(c: FlowCtx, b: BranchRef, opts: { confirm: boolean }): Promise<MergeResult> {
   const { git, ui, snap } = c;
   if (snap.state.rebase || snap.state.merging) {
