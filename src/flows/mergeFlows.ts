@@ -97,7 +97,13 @@ export async function updateFromBaseFlow(c: FlowCtx, opts: { confirm: boolean })
       return 'cancelled';
     }
   }
-  return mergeIntoCurrentFlow(c, from, { confirm: false });
+  // The fetch and the dialog take time: check again that this is still the branch the user agreed to change.
+  const state = await repoState(git);
+  if (state.head !== head) {
+    ui.error({ key: '{0} is no longer checked out. Nothing was merged.', args: [head] });
+    return 'failed';
+  }
+  return mergeIntoCurrentFlow({ ...c, snap: { ...snap, state } }, from, { confirm: false });
 }
 
 export async function rebaseCurrentOntoFlow(c: FlowCtx, b: BranchRef, opts: { confirm: boolean }): Promise<MergeResult> {

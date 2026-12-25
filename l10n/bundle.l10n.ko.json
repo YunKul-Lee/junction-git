@@ -126,5 +126,6 @@
   "No base branch found. Set junction.baseBranch in Settings.": "기준 브랜치를 찾지 못했습니다. 설정에서 junction.baseBranch를 지정하세요.",
   "{0} is the base branch. Use Sync Base Branch to update it.": "{0}은(는) 기준 브랜치입니다. 기준 브랜치 동기화로 업데이트하세요.",
   "{0} is already up to date with {1}.": "{0}은(는) 이미 {1}의 최신 내용을 포함합니다.",
-  "Merge {1} new commits from {0} into {2}?": "{0}의 새 커밋 {1}개를 {2}에 병합할까요?"
+  "Merge {1} new commits from {0} into {2}?": "{0}의 새 커밋 {1}개를 {2}에 병합할까요?",
+  "{0} is no longer checked out. Nothing was merged.": "{0}이(가) 더 이상 체크아웃되어 있지 않아 병합하지 않았습니다."
 }

@@ -195,4 +195,45 @@ describe('update from base branch', () => {
     expect(c.ui.of('confirm')[0].msg.args).toEqual(['company/release/1.0', 1, 'feature/x']);
     expect(await isAncestor(repo.git, last, 'HEAD')).toBe(true);
   });
+
+  it('does not merge when another branch was checked out while asking', async () => {
+    await advance('develop');
+    await repo.sh('branch', 'other');
+    const [x, other] = [await rev('feature/x'), await rev('other')];
+    const c = await ctx([
+      async () => {
+        await repo.sh('switch', 'other');
+        return 0;
+      },
+    ]);
+    expect(await updateFromBaseFlow(c, { confirm: true })).toBe('failed');
+    expect(c.ui.of('error').map((e) => e.msg)).toEqual([
+      { key: '{0} is no longer checked out. Nothing was merged.', args: ['feature/x'] },
+    ]);
+    expect(await rev('feature/x')).toBe(x);
+    expect(await rev('other')).toBe(other);
+  });
+
+  it('does not merge when files changed while asking', async () => {
+    await advance('develop');
+    const before = await rev('HEAD');
+    const c = await ctx([
+      async () => {
+        await fs.writeFile(path.join(repo.dir, 'README.md'), 'dirty\n');
+        return 0;
+      },
+    ]);
+    expect(await updateFromBaseFlow(c, { confirm: true })).toBe('failed');
+    expect(c.ui.of('error').map((e) => e.msg.key)).toEqual(['Commit or stash your changes first.']);
+    expect(await rev('HEAD')).toBe(before);
+  });
+
+  it('gets the latest base when the fetch refspec does not cover it', async () => {
+    await repo.sh('config', 'remote.origin.fetch', '+refs/heads/feature/x:refs/remotes/origin/feature/x');
+    const last = await advance('develop');
+    const c = await ctx([0]);
+    expect(await updateFromBaseFlow(c, { confirm: true })).toBe('done');
+    expect(c.ui.of('confirm')[0]?.msg.args).toEqual(['origin/develop', 1, 'feature/x']);
+    expect(await isAncestor(repo.git, last, 'HEAD')).toBe(true);
+  });
 });

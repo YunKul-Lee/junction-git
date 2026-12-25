@@ -26,12 +26,13 @@ describe('package.json pull request contributions', () => {
 
 describe('package.json update from base contributions', () => {
   const entries = (menu: string): { command: string; when?: string; group?: string }[] =>
-    pkg.contributes.menus[menu].filter((m: { command: string }) => m.command === 'junction.updateFromBase');
+    pkg.contributes.menus[menu].filter((m: { command: string }) => m.command.startsWith('junction.updateFromBase'));
 
-  it('offers the command on the current branch, in the view menu and in the Command Palette', () => {
+  // VS Code passes the focused row to view/title commands, so the title menu needs its own command that ignores it.
+  it('offers one command in the view menu and Command Palette, another on the current branch', () => {
     expect(entries('view/item/context')).toEqual([
       {
-        command: 'junction.updateFromBase',
+        command: 'junction.updateFromBaseHere',
         when: 'view == junction.branches && viewItem == branch-local-head',
         group: '1_merge@3',
       },
@@ -39,7 +40,7 @@ describe('package.json update from base contributions', () => {
     expect(entries('view/title')).toEqual([
       { command: 'junction.updateFromBase', when: 'view == junction.branches', group: '1_actions@2' },
     ]);
-    expect(entries('commandPalette')).toEqual([]);
+    expect(entries('commandPalette')).toEqual([{ command: 'junction.updateFromBaseHere', when: 'false' }]);
   });
 });
 

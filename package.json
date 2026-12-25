@@ -161,6 +161,11 @@
         "icon": "$(git-merge)"
       },
       {
+        "command": "junction.updateFromBaseHere",
+        "title": "%junction.cmd.updateFromBase%",
+        "category": "Junction"
+      },
+      {
         "command": "junction.mergeIntoCurrent",
         "title": "%junction.cmd.mergeIntoCurrent%",
         "category": "Junction"
@@ -313,7 +318,7 @@
           "group": "1_merge@2"
         },
         {
-          "command": "junction.updateFromBase",
+          "command": "junction.updateFromBaseHere",
           "when": "view == junction.branches && viewItem == branch-local-head",
           "group": "1_merge@3"
         },
@@ -391,6 +396,10 @@
         },
         {
           "command": "junction.mergeIntoCurrent",
+          "when": "false"
+        },
+        {
+          "command": "junction.updateFromBaseHere",
           "when": "false"
         },
         {

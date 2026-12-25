@@ -62,7 +62,8 @@ suite('branch commands', function () {
     });
   });
 
-  test('junction.updateFromBase merges the remote base branch', async () => {
+  /** Puts a new commit on the remote develop, runs `update` on topic and checks that topic got it. */
+  async function expectUpdated(update: () => Promise<void>): Promise<void> {
     git('switch', 'topic');
     const before = git('rev-parse', 'topic');
     const config = vscode.workspace.getConfiguration('junction');
@@ -70,7 +71,7 @@ suite('branch commands', function () {
     try {
       const sha = git('commit-tree', 'develop^{tree}', '-p', 'develop', '-m', 'remote-work');
       git('push', 'origin', `${sha}:refs/heads/develop`);
-      await vscode.commands.executeCommand('junction.updateFromBase');
+      await update();
       // Throws when the commit is not in topic.
       git('merge-base', '--is-ancestor', sha, 'topic');
     } finally {
@@ -79,7 +80,22 @@ suite('branch commands', function () {
       git('reset', '--hard', before);
       git('push', '--force', 'origin', 'develop:develop');
     }
-  });
+  }
+
+  test('junction.updateFromBase ignores the focused row VS Code passes from the view menu', () =>
+    expectUpdated(async () => {
+      const elsewhere = { root: vscode.Uri.file('/nonexistent'), git: { run: () => Promise.reject(new Error('wrong repo')) } };
+      await vscode.commands.executeCommand('junction.updateFromBase', { repo: elsewhere });
+    }));
+
+  test('junction.updateFromBaseHere updates the repository of its row', () =>
+    expectUpdated(async () => {
+      const topic = await until(async () => {
+        const local = (await kids()).find((n) => label(n) === 'Local');
+        return (await kids(local)).find((n) => label(n) === 'topic' && n.contextValue === 'branch-local-head');
+      });
+      await vscode.commands.executeCommand('junction.updateFromBaseHere', topic);
+    }));
 });
 
 suite('merge editor', () => {

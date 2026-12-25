@@ -231,16 +231,20 @@ export function registerCommands(ctx: vscode.ExtensionContext, deps: CommandDeps
         mergeFlows.rebaseCurrentOntoFlow(c, b, { confirm: readSettings(node.repo.root).confirmMerge }),
       )(node),
   );
-  /** Tree menus pass the node; the conflict notification passes `{ repo }`. */
+  /** Status-node buttons pass the node; the conflict notification passes `{ repo }`. */
   const repoOf = async (node?: { repo: RepoHandle }): Promise<RepoHandle | undefined> => node?.repo ?? pickRepo();
-  reg('junction.updateFromBase', async (node?: BranchNode) => {
-    const repo = await repoOf(node);
+  const updateFromBase = (repo: RepoHandle): Promise<void> =>
+    runFlow(repo, { key: 'Merging…' }, (c) =>
+      mergeFlows.updateFromBaseFlow(c, { confirm: readSettings(repo.root).confirmMerge }),
+    );
+  // View menu and palette: VS Code passes the focused row here, which may belong to another repository, so ignore it.
+  reg('junction.updateFromBase', async () => {
+    const repo = await pickRepo();
     if (repo) {
-      await runFlow(repo, { key: 'Merging…' }, (c) =>
-        mergeFlows.updateFromBaseFlow(c, { confirm: readSettings(repo.root).confirmMerge }),
-      );
+      await updateFromBase(repo);
     }
   });
+  reg('junction.updateFromBaseHere', (node: BranchNode) => updateFromBase(node.repo));
   reg('junction.continueOperation', async (node?: StatusNode) => {
     const repo = await repoOf(node);
     if (repo) {
