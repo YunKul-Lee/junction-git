@@ -12,6 +12,11 @@ export async function switchTrack(git: Git, remoteBranch: string, localName: str
   await git.run(['switch', '--track', '-c', localName, remoteBranch]);
 }
 
+/** Checks out the tag's commit without a branch (detached HEAD). */
+export async function switchToTag(git: Git, tag: string): Promise<void> {
+  await git.run(['switch', '--detach', `refs/tags/${tag}`]);
+}
+
 /** Creates `name` at `startPoint` without upstream tracking and switches to it; local changes carry over. */
 export async function createBranch(git: Git, name: string, startPoint: string): Promise<void> {
   await git.run(['switch', '--no-track', '-c', name, startPoint]);

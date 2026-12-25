@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { BranchNode, CommitNode, DiffArgs, localizedDescription, MoreNode, StatusNode } from '../views/nodes';
+import { BranchNode, CommitNode, DiffArgs, localizedDescription, MoreNode, StatusNode, TagNode } from '../views/nodes';
 import { BranchTreeProvider } from '../views/branchTree';
 import * as flows from '../flows/branchFlows';
 import * as mergeFlows from '../flows/mergeFlows';
@@ -10,7 +10,7 @@ import { ConflictCtx, conflictListFlow } from '../flows/conflictFlows';
 import { Notice } from '../flows/conflictWatch';
 import { finishMergeFlow, resumePendingPushFlow } from '../flows/pushFlows';
 import { FlowResult, Msg } from '../flows/ui';
-import { BranchRef } from '../git/types';
+import { BranchRef, TagRef } from '../git/types';
 import { fetchAll } from '../git/operations';
 import { loadSnapshot } from '../model/repoModel';
 import { quickCheckoutOrder } from '../model/tree';
@@ -71,9 +71,9 @@ export function registerCommands(ctx: vscode.ExtensionContext, deps: CommandDeps
 
   reg('junction.loadMore', (node: MoreNode) => tree.loadMore(node));
 
-  reg('junction.compareWithCurrent', (node: BranchNode) => {
+  reg('junction.compareWithCurrent', (node: BranchNode | TagNode) => {
     const current = tree.snapshot(node.repo.root)?.state.head ?? 'HEAD';
-    tree.showCompare(node.repo.root, current, node.branch.name);
+    tree.showCompare(node.repo.root, current, node instanceof TagNode ? `refs/tags/${node.tag.name}` : node.branch.name);
   });
   reg('junction.closeCompare', () => tree.clearCompare());
 
@@ -141,6 +141,18 @@ export function registerCommands(ctx: vscode.ExtensionContext, deps: CommandDeps
         return flow(c, b);
       });
 
+  const tagFlow =
+    (title: Msg, flow: (c: ConflictCtx, t: TagRef) => Promise<FlowResult>) =>
+    (node: TagNode): Promise<void> =>
+      runFlow(node.repo, title, (c) => {
+        const t = c.snap.tags.find((x) => x.name === node.tag.name);
+        if (!t) {
+          ui.error({ key: 'Tag {0} no longer exists.', args: [node.tag.name] });
+          return Promise.resolve('failed');
+        }
+        return flow(c, t);
+      });
+
   const pickRepo = async (): Promise<RepoHandle | undefined> => {
     const repos = conn.repos();
     if (repos.length <= 1) {
@@ -197,7 +209,10 @@ export function registerCommands(ctx: vscode.ExtensionContext, deps: CommandDeps
       return flows.checkoutFlow(c, b);
     });
   });
-  reg('junction.newBranch', branchFlow({ key: 'Creating branch…' }, flows.newBranchFlow));
+  const newBranch = branchFlow({ key: 'Creating branch…' }, flows.newBranchFlow);
+  const newBranchFromTag = tagFlow({ key: 'Creating branch…' }, flows.newBranchFromTagFlow);
+  reg('junction.newBranch', (node: BranchNode | TagNode) => (node instanceof TagNode ? newBranchFromTag(node) : newBranch(node)));
+  reg('junction.checkoutTag', tagFlow({ key: 'Checking out tag…' }, flows.checkoutTagFlow));
   reg('junction.rename', branchFlow({ key: 'Renaming branch…' }, flows.renameFlow));
   reg('junction.delete', branchFlow({ key: 'Deleting branch…' }, flows.deleteLocalFlow));
   reg('junction.deleteRemote', branchFlow({ key: 'Deleting remote branch…' }, flows.deleteRemoteFlow));
@@ -349,6 +364,8 @@ export function registerCommands(ctx: vscode.ExtensionContext, deps: CommandDeps
   reg('junction.pullRequest.changeWebUrl', () => openServersSettings());
 
   reg('junction.copyBranchName', (node: BranchNode) => vscode.env.clipboard.writeText(node.branch.name));
+
+  reg('junction.copyTagName', (node: TagNode) => vscode.env.clipboard.writeText(node.tag.name));
 
   reg('junction.copyCommitHash', (node: CommitNode) => vscode.env.clipboard.writeText(node.commit.hash));
   reg('junction.copyCommitMessage', (node: CommitNode) => vscode.env.clipboard.writeText(node.commit.subject));

@@ -14,6 +14,7 @@ function snap(extra: Partial<RepoSnapshot> = {}): RepoSnapshot {
     root: '/r',
     branches: [br('develop', { isHead: true }), br('feature/a', { upstream: 'origin/feature/a' })],
     remotes: ['origin'],
+    tags: [{ name: 'v1', hash: 'h', time: 1, isHead: false }],
     base: { name: 'develop', compareRef: 'origin/develop', local: 'develop', remoteRef: 'origin/develop' },
     aheadOfBase: new Map([['feature/a', 2]]),
     merged: new Set(['feature/m']),
@@ -26,6 +27,12 @@ function snap(extra: Partial<RepoSnapshot> = {}): RepoSnapshot {
 describe('sameSnapshot', () => {
   it('is true for structurally equal snapshots', () => {
     expect(sameSnapshot(snap(), snap())).toBe(true);
+  });
+
+  it('detects tag changes', () => {
+    expect(sameSnapshot(snap(), snap({ tags: [] }))).toBe(false);
+    expect(sameSnapshot(snap(), snap({ tags: [{ name: 'v1', hash: 'x', time: 1, isHead: false }] }))).toBe(false);
+    expect(sameSnapshot(snap(), snap({ tags: [{ name: 'v1', hash: 'h', time: 1, isHead: true }] }))).toBe(false);
   });
 
   it('detects branch changes', () => {

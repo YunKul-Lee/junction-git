@@ -1,6 +1,6 @@
 import * as ops from '../git/operations';
 import { isAncestor, logRange } from '../git/queries';
-import { BranchRef, Git, GitError } from '../git/types';
+import { BranchRef, Git, GitError, TagRef } from '../git/types';
 import { RepoSnapshot } from '../model/repoModel';
 import { Msg, Ui } from './ui';
 
@@ -83,7 +83,7 @@ async function validateWithGit(c: FlowCtx, name: string): Promise<boolean> {
 }
 
 export async function checkoutFlow(c: FlowCtx, ref: BranchRef): Promise<FlowResult> {
-  const { git, ui, snap } = c;
+  const { git, snap } = c;
   if (inProgress(c)) {
     return 'failed';
   }
@@ -93,9 +93,32 @@ export async function checkoutFlow(c: FlowCtx, ref: BranchRef): Promise<FlowResu
   if (target?.isHead) {
     return 'done';
   }
-  const switchNow = (): Promise<void> =>
-    target ? ops.switchBranch(git, target.name) : ops.switchTrack(git, ref.name, ref.shortName);
+  return switchWithChanges(c, ref.shortName, () =>
+    target ? ops.switchBranch(git, target.name) : ops.switchTrack(git, ref.name, ref.shortName),
+  );
+}
 
+/** Checks out a tag, after recommending a new branch: commits made on a tag belong to no branch. */
+export async function checkoutTagFlow(c: FlowCtx, tag: TagRef): Promise<FlowResult> {
+  if (inProgress(c)) {
+    return 'failed';
+  }
+  const choice = await c.ui.confirm(
+    { key: 'Check out tag {0}?', args: [tag.name] },
+    [{ key: 'New Branch…' }, { key: 'Check Out Tag' }],
+    { modal: true, detail: { key: 'Commits made on a tag belong to no branch and are easy to lose. To make changes, create a branch from it.' } },
+  );
+  if (choice === undefined) {
+    return 'cancelled';
+  }
+  return choice === 0
+    ? newBranchFromTagFlow(c, tag)
+    : switchWithChanges(c, tag.name, () => ops.switchToTag(c.git, tag.name));
+}
+
+/** Runs `switchNow`, first offering to stash uncommitted changes. `name` is what messages call the target. */
+async function switchWithChanges(c: FlowCtx, name: string, switchNow: () => Promise<void>): Promise<FlowResult> {
+  const { git, ui, snap } = c;
   let stashed = false;
   try {
     if (snap.state.dirty) {
@@ -108,7 +131,7 @@ export async function checkoutFlow(c: FlowCtx, ref: BranchRef): Promise<FlowResu
       }
       if (choice === 0) {
         const before = await ops.stashTip(git);
-        await ops.stash(git, `junction: auto-stash before switching to ${ref.shortName}`);
+        await ops.stash(git, `junction: auto-stash before switching to ${name}`);
         // git exits 0 with "No local changes to save" when nothing was stashed.
         stashed = (await ops.stashTip(git)) !== before;
       }
@@ -124,7 +147,7 @@ export async function checkoutFlow(c: FlowCtx, ref: BranchRef): Promise<FlowResu
         ui.info({ key: 'Changes were stashed. Use "Stash Pop" in Source Control to restore them.' });
       }
     }
-    ui.error({ key: 'Could not switch to {0}.', args: [ref.shortName] }, e);
+    ui.error({ key: 'Could not switch to {0}.', args: [name] }, e);
     return 'failed';
   }
   if (stashed) {
@@ -134,9 +157,17 @@ export async function checkoutFlow(c: FlowCtx, ref: BranchRef): Promise<FlowResu
 }
 
 export async function newBranchFlow(c: FlowCtx, from: BranchRef): Promise<FlowResult> {
-  const { git, ui, snap } = c;
-  const base = snap.base;
+  const base = c.snap.base;
   const startPoint = from.kind === 'local' && base?.local === from.name && base.remoteRef ? base.remoteRef : from.name;
+  return createBranchAt(c, startPoint);
+}
+
+export function newBranchFromTagFlow(c: FlowCtx, tag: TagRef): Promise<FlowResult> {
+  return createBranchAt(c, `refs/tags/${tag.name}`);
+}
+
+async function createBranchAt(c: FlowCtx, startPoint: string): Promise<FlowResult> {
+  const { git, ui, snap } = c;
   const entered = await ui.input({ key: 'New branch name' }, { validate: nameValidator(snap) });
   if (entered === undefined) {
     return 'cancelled';

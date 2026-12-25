@@ -9,6 +9,7 @@
 - Added: the checked-out branch stands out with a green check icon, a green name and "current".
 - Added: the Junction icon in the Activity Bar shows the number of uncommitted files. Junction now starts with VS Code so the number is always there.
 - Added: **Commit History** inside every branch: all of its commits, with branch and tag names, a marker on commits not pushed yet, and per-file diffs.
+- Added: **Tags** in the tree, with their commits, checkout, new branch, compare and copy name.
 - Changed: commit lists show 10 commits before **Load more…** instead of 50 (`junction.commitLimit`).
 - Changed: **Open Conflicts** now opens the conflict list instead of the first conflicted file.
 - Changed: force push (with lease) after a rejected push now has to be chosen in the rejection dialog; Merge and Push is the first option.

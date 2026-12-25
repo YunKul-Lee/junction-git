@@ -44,6 +44,29 @@ describe('package.json update from base contributions', () => {
   });
 });
 
+describe('package.json tag menu', () => {
+  const on = (viewItem: string): string[] =>
+    pkg.contributes.menus['view/item/context']
+      .filter((m: { when: string }) => {
+        const re = /viewItem =~ \/(.+)\/$/.exec(m.when);
+        return re ? new RegExp(re[1]).test(viewItem) : m.when.endsWith(`viewItem == ${viewItem}`);
+      })
+      .map((m: { command: string }) => m.command);
+
+  it('offers only what leaves the tag as it is', () => {
+    expect(on('tag').sort()).toEqual([
+      'junction.checkoutTag', 'junction.compareWithCurrent', 'junction.copyTagName', 'junction.newBranch',
+    ]);
+  });
+
+  it('hides the row commands from the palette', () => {
+    const hidden = pkg.contributes.menus.commandPalette
+      .filter((m: { when: string }) => m.when === 'false')
+      .map((m: { command: string }) => m.command);
+    expect(hidden).toEqual(expect.arrayContaining(['junction.checkoutTag', 'junction.copyTagName']));
+  });
+});
+
 describe('package.json activation', () => {
   it('starts with VS Code, so the Activity Bar count shows before the view is opened', () => {
     expect(pkg.activationEvents).toEqual(['onStartupFinished']);

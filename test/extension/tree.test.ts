@@ -127,8 +127,8 @@ suite('branch tree', function () {
   test('new branch appears after checkout -b', async () => {
     const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(workspace, '..', 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' };
     execFileSync('git', ['checkout', '-b', 'x'], { cwd: workspace, env });
-    // UX target is 1s, but vscode.git's own file-watch debounce is outside our control, so allow 1.5s.
-    await until(async () => (await kids(await local())).some((n) => label(n) === 'x'), 1500);
+    // UX target is 1s, but vscode.git's own file-watch debounce is outside our control and alone can take over 1s.
+    await until(async () => (await kids(await local())).some((n) => label(n) === 'x'), 3000);
   });
 
   test('compare node is first at root', async () => {

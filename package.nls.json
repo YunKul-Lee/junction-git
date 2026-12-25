@@ -22,6 +22,8 @@
   "junction.cmd.createPrPickTarget": "Create Pull Request to…",
   "junction.cmd.changeWebUrl": "Change Pull Request Web Address",
   "junction.cmd.copyBranchName": "Copy Branch Name",
+  "junction.cmd.checkoutTag": "Check Out Tag",
+  "junction.cmd.copyTagName": "Copy Tag Name",
   "junction.cmd.mergeIntoCurrent": "Merge into Current Branch",
   "junction.cmd.rebaseCurrentOnto": "Rebase Current Branch onto This",
   "junction.cmd.continueOperation": "Continue",

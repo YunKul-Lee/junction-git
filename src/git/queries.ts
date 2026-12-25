@@ -9,14 +9,25 @@ import {
   parseNameStatus,
   parseRecentCheckouts,
   parseRefs,
+  parseTags,
   REF_FORMAT,
+  TAG_FORMAT,
 } from './parse';
-import { BranchRef, Commit, FileChange, Git, GitError, HistoryEntry, RepoState } from './types';
+import { BranchRef, Commit, FileChange, Git, GitError, HistoryEntry, RepoState, TagRef } from './types';
 
 export async function listBranches(git: Git): Promise<BranchRef[]> {
   const remotes = (await git.run(['remote'])).split('\n').filter(Boolean);
   const out = await git.run(['for-each-ref', `--format=${REF_FORMAT}`, 'refs/heads', 'refs/remotes']);
   return parseRefs(out, remotes);
+}
+
+/** Tags that point to a commit, newest first; tags made at the same time by version, highest first. */
+export async function listTags(git: Git, detached: boolean): Promise<TagRef[]> {
+  const [out, head] = await Promise.all([
+    git.run(['for-each-ref', '--sort=-version:refname', '--sort=-creatordate', `--format=${TAG_FORMAT}`, 'refs/tags']),
+    detached ? git.run(['rev-parse', 'HEAD']) : undefined,
+  ]);
+  return parseTags(out, head?.trim());
 }
 
 const FALLBACK_CONCURRENCY = 8;

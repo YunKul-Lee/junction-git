@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 import { commitFiles, history, logRange, rangeFiles } from '../git/queries';
-import { Commit } from '../git/types';
 import { loadSnapshot, RepoSnapshot, sameSnapshot } from '../model/repoModel';
 import { buildEntries, TreeEntry } from '../model/tree';
 import { GitConnection, RepoHandle } from '../vscode/gitApi';
@@ -21,7 +20,12 @@ import {
   RepoNode,
   SectionNode,
   StatusNode,
+  TagNode,
+  TagsNode,
 } from './nodes';
+
+/** A row whose children come in pages. */
+type PagedNode = BranchNode | HistoryNode | TagsNode | TagNode | CompareSideNode;
 
 type LoadResult = { snap: RepoSnapshot } | { error: string };
 
@@ -290,7 +294,15 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
       return this.branchChildren(element);
     }
     if (element instanceof HistoryNode) {
-      return this.historyNodes(element);
+      const { kind, name } = element.branch;
+      return this.historyNodes(element, `refs/${kind === 'local' ? 'heads' : 'remotes'}/${name}`);
+    }
+    if (element instanceof TagsNode) {
+      const { repo, tags } = element;
+      return this.page(element, tags, (t) => new TagNode(repo, t));
+    }
+    if (element instanceof TagNode) {
+      return this.historyNodes(element, `refs/tags/${element.tag.name}`);
     }
     if (element instanceof RangeChangesNode) {
       const { mergeBase, files } = await rangeFiles(element.repo.git, element.baseRef, element.tip.hash);
@@ -311,7 +323,7 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
       ];
     }
     if (element instanceof CompareSideNode) {
-      return this.commitNodes(element, element.repo, element.other, element.only, element.commitsKey);
+      return this.commitNodes(element, element.other, element.only);
     }
     return [];
   }
@@ -336,6 +348,11 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
     }
     out.push(new SectionNode(repo, snap, undefined, true));
     snap.remotes.forEach((remote, i) => out.push(new SectionNode(repo, snap, remote, i === 0)));
+    const f = this.filter;
+    const tags = f ? snap.tags.filter((t) => t.name.toLowerCase().includes(f)) : snap.tags;
+    if (tags.length > 0) {
+      out.push(new TagsNode(repo, tags, f !== undefined));
+    }
     return out;
   }
 
@@ -396,41 +413,38 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
     const isBase = branch.name === base.local || branch.name === base.remoteRef;
     if (!isBase) {
       const range = new RangeChangesNode(repo, base.compareRef, branch, id);
-      return [range, ...(await this.commitNodes(node, repo, base.compareRef, branch.name, node.commitsKey))];
+      return [range, ...(await this.commitNodes(node, base.compareRef, branch.name))];
     }
     if (branch.name === base.local && base.remoteRef) {
       // Commits on the remote base that this local base has not received yet.
-      return this.commitNodes(node, repo, base.local, base.remoteRef, node.commitsKey);
+      return this.commitNodes(node, base.local, base.remoteRef);
     }
     return [];
   }
 
-  private async historyNodes(node: HistoryNode): Promise<Node[]> {
-    const { repo, branch } = node;
-    const limit = this.shown.get(node.commitsKey) ?? readSettings(repo.root).commitLimit;
-    const ref = `refs/${branch.kind === 'local' ? 'heads' : 'remotes'}/${branch.name}`;
-    // Undefined when the branch was deleted a moment ago; the refresh on its way removes the row.
-    const entries = (await history(repo.git, ref, limit + 1)) ?? [];
-    const out: Node[] = entries.slice(0, limit).map((e) => new HistoryCommitNode(repo, e, node.id as string));
-    if (entries.length > limit) {
+  private async historyNodes(node: HistoryNode | TagNode, ref: string): Promise<Node[]> {
+    // Undefined when the ref was deleted a moment ago; the refresh on its way removes the row.
+    const entries = (await history(node.repo.git, ref, this.limitOf(node) + 1)) ?? [];
+    return this.page(node, entries, (e) => new HistoryCommitNode(node.repo, e, node.id as string));
+  }
+
+  private limitOf(node: PagedNode): number {
+    return this.shown.get(node.commitsKey) ?? readSettings(node.repo.root).commitLimit;
+  }
+
+  /** The first rows of `items`, then "Load more…" when there are others. */
+  private page<T>(node: PagedNode, items: T[], row: (item: T) => Node): Node[] {
+    const limit = this.limitOf(node);
+    const out = items.slice(0, limit).map(row);
+    if (items.length > limit) {
       out.push(new MoreNode(node, node.commitsKey));
     }
     return out;
   }
 
-  private async commitNodes(
-    parent: Node,
-    repo: RepoHandle,
-    exclude: string,
-    include: string,
-    moreKey: string,
-  ): Promise<Node[]> {
-    const limit = this.shown.get(moreKey) ?? readSettings(repo.root).commitLimit;
-    const commits: Commit[] = await logRange(repo.git, exclude, include, { skip: 0, limit: limit + 1 });
-    const out: Node[] = commits.slice(0, limit).map((c) => new CommitNode(repo, c, parent.id as string));
-    if (commits.length > limit) {
-      out.push(new MoreNode(parent, moreKey));
-    }
-    return out;
+  private async commitNodes(node: PagedNode, exclude: string, include: string): Promise<Node[]> {
+    const { repo } = node;
+    const commits = await logRange(repo.git, exclude, include, { skip: 0, limit: this.limitOf(node) + 1 });
+    return this.page(node, commits, (c) => new CommitNode(repo, c, node.id as string));
   }
 }

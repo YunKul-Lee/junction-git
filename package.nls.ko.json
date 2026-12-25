@@ -22,6 +22,8 @@
   "junction.cmd.createPrPickTarget": "대상 브랜치를 골라 PR 만들기…",
   "junction.cmd.changeWebUrl": "PR 웹 주소 변경",
   "junction.cmd.copyBranchName": "브랜치 이름 복사",
+  "junction.cmd.checkoutTag": "태그 체크아웃",
+  "junction.cmd.copyTagName": "태그 이름 복사",
   "junction.cmd.mergeIntoCurrent": "현재 브랜치에 병합",
   "junction.cmd.rebaseCurrentOnto": "현재 브랜치를 이 브랜치 위로 리베이스",
   "junction.cmd.continueOperation": "계속",

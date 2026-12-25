@@ -1,4 +1,4 @@
-import { BranchRef, ChangeStatus, Commit, FileChange } from './types';
+import { BranchRef, ChangeStatus, Commit, FileChange, TagRef } from './types';
 
 export const REF_FORMAT = [
   '%(refname)',
@@ -8,6 +8,15 @@ export const REF_FORMAT = [
   '%(upstream:track)',
   '%(committerdate:unix)',
   '%(subject)',
+].join('%00');
+
+export const TAG_FORMAT = [
+  '%(refname)',
+  '%(objecttype)',
+  '%(objectname)',
+  '%(*objecttype)',
+  '%(*objectname)',
+  '%(creatordate:unix)',
 ].join('%00');
 
 export const LOG_FORMAT = '%H%x00%h%x00%P%x00%an%x00%at%x00%s%x1e';
@@ -60,6 +69,18 @@ export function parseRefs(out: string, remotes: string[]): BranchRef[] {
     }
   }
   return refs;
+}
+
+/** Parses `TAG_FORMAT` output, leaving out tags that do not point to a commit. */
+export function parseTags(out: string, detachedAt: string | undefined): TagRef[] {
+  return out.split('\n').flatMap((line) => {
+    const [refname, type, object, peeledType, peeled, time] = line.split('\0');
+    if ((type === 'tag' ? peeledType : type) !== 'commit') {
+      return [];
+    }
+    const hash = type === 'tag' ? peeled : object;
+    return [{ name: refname.slice('refs/tags/'.length), hash, time: Number(time) || 0, isHead: hash === detachedAt }];
+  });
 }
 
 export function parseLog(out: string): Commit[] {

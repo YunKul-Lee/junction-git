@@ -157,6 +157,16 @@
         "category": "Junction"
       },
       {
+        "command": "junction.checkoutTag",
+        "title": "%junction.cmd.checkoutTag%",
+        "category": "Junction"
+      },
+      {
+        "command": "junction.copyTagName",
+        "title": "%junction.cmd.copyTagName%",
+        "category": "Junction"
+      },
+      {
         "command": "junction.updateFromBase",
         "title": "%junction.cmd.updateFromBase%",
         "category": "Junction",
@@ -234,6 +244,26 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "junction.checkoutTag",
+          "when": "view == junction.branches && viewItem == tag",
+          "group": "0_switch@1"
+        },
+        {
+          "command": "junction.newBranch",
+          "when": "view == junction.branches && viewItem == tag",
+          "group": "0_switch@2"
+        },
+        {
+          "command": "junction.compareWithCurrent",
+          "when": "view == junction.branches && viewItem == tag",
+          "group": "1_compare"
+        },
+        {
+          "command": "junction.copyTagName",
+          "when": "view == junction.branches && viewItem == tag",
+          "group": "9_copy@0"
+        },
         {
           "command": "junction.compareWithCurrent",
           "when": "view == junction.branches && viewItem =~ /^branch-(local|local-merged|remote)$/",
@@ -336,6 +366,14 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "junction.checkoutTag",
+          "when": "false"
+        },
+        {
+          "command": "junction.copyTagName",
+          "when": "false"
+        },
         {
           "command": "junction.compareWithCurrent",
           "when": "false"

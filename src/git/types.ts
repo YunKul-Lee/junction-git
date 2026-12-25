@@ -37,6 +37,16 @@ export interface BranchRef {
   behind: number;
 }
 
+export interface TagRef {
+  name: string;
+  /** The commit it points to, also for an annotated tag. */
+  hash: string;
+  /** Unix seconds: when an annotated tag was made, else the commit's time. */
+  time: number;
+  /** HEAD is detached at this tag's commit. */
+  isHead: boolean;
+}
+
 export interface Commit {
   hash: string;
   shortHash: string;

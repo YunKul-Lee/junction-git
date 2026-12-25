@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { BranchRef, ChangeStatus, Commit, FileChange, HistoryEntry } from '../git/types';
+import { BranchRef, ChangeStatus, Commit, FileChange, HistoryEntry, TagRef } from '../git/types';
 import { headColor, headUri } from '../vscode/headDecoration';
 import { BranchBadges, describeBranch, TreeEntry } from '../model/tree';
 import { RepoSnapshot } from '../model/repoModel';
@@ -168,6 +168,46 @@ export class CommitNode extends vscode.TreeItem {
   }
 }
 
+/** The tags of a repository; `tags` are the ones that pass the filter. */
+export class TagsNode extends vscode.TreeItem {
+  readonly commitsKey: string;
+  constructor(
+    readonly repo: RepoHandle,
+    readonly tags: TagRef[],
+    filtered: boolean,
+  ) {
+    super(vscode.l10n.t('Tags'), filtered ? Expanded : Collapsed);
+    // A separate id when force-expanded, as for FolderNode.
+    this.id = `tags:${key(repo)}${filtered ? ':filtered' : ''}`;
+    this.commitsKey = this.id;
+    this.contextValue = 'section-tags';
+  }
+}
+
+export class TagNode extends vscode.TreeItem {
+  readonly commitsKey: string;
+  constructor(
+    readonly repo: RepoHandle,
+    readonly tag: TagRef,
+  ) {
+    super(tag.name, Collapsed);
+    this.id = `tag:${key(repo)}:${tag.name}`;
+    this.commitsKey = this.id;
+    this.contextValue = 'tag';
+    this.iconPath = new vscode.ThemeIcon('tag');
+    this.description = relativeTime(tag.time);
+    this.tooltip = `${tag.name}\n${tag.hash.slice(0, 7)}`;
+    if (tag.isHead) {
+      this.iconPath = new vscode.ThemeIcon('pass-filled', headColor());
+      this.resourceUri = headUri(`refs/tags/${tag.name}`);
+      this.description = `${vscode.l10n.t('current')} · ${this.description}`;
+    }
+  }
+}
+
+/** A ref as people write it: compare takes full tag names, since a branch may have the same name. */
+const displayRef = (ref: string): string => ref.replace(/^refs\/tags\//, '');
+
 /** Every commit of a branch, back to the first one. */
 export class HistoryNode extends vscode.TreeItem {
   readonly commitsKey: string;
@@ -241,7 +281,7 @@ export class CompareNode extends vscode.TreeItem {
     readonly a: string,
     readonly b: string,
   ) {
-    super(vscode.l10n.t('Compare: {0} ↔ {1}', a, b), Expanded);
+    super(vscode.l10n.t('Compare: {0} ↔ {1}', displayRef(a), displayRef(b)), Expanded);
     this.id = `compare:${key(repo)}:${a}:${b}`;
     this.contextValue = 'compare';
     this.iconPath = new vscode.ThemeIcon('git-compare');
@@ -257,7 +297,7 @@ export class CompareSideNode extends vscode.TreeItem {
     readonly other: string,
     parentId: string,
   ) {
-    super(vscode.l10n.t('Only in {0}', only), Expanded);
+    super(vscode.l10n.t('Only in {0}', displayRef(only)), Expanded);
     this.id = `${parentId}/side:${only}`;
     this.commitsKey = this.id;
     this.contextValue = 'compare-side';
@@ -295,6 +335,8 @@ export type Node =
   | RangeChangesNode
   | CommitNode
   | HistoryNode
+  | TagsNode
+  | TagNode
   | FileNode
   | MoreNode
   | CompareNode

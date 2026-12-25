@@ -1,11 +1,13 @@
-import { aheadOf, listBranches, mergedInto, recentCheckouts, repoState } from '../git/queries';
-import { BaseBranch, BranchRef, Git, RepoState } from '../git/types';
+import { aheadOf, listBranches, listTags, mergedInto, recentCheckouts, repoState } from '../git/queries';
+import { BaseBranch, BranchRef, Git, RepoState, TagRef } from '../git/types';
 import { resolveBaseBranch } from './base';
 
 export interface RepoSnapshot {
   root: string;
   branches: BranchRef[];
   remotes: string[];
+  /** Newest first. */
+  tags: TagRef[];
   base?: BaseBranch;
   aheadOfBase: Map<string, number>;
   merged: Set<string>;
@@ -32,6 +34,8 @@ export async function loadSnapshot(
   ]);
   aborted();
   const remotes = remoteOut.split('\n').filter(Boolean);
+  const tags = await listTags(git, state.detached);
+  aborted();
   const base = resolveBaseBranch(cfg.baseBranch, branches);
 
   let aheadOfBase = new Map<string, number>();
@@ -51,7 +55,7 @@ export async function loadSnapshot(
       merged.delete(base.local);
     }
   }
-  return { root: git.root, branches, remotes, base, aheadOfBase, merged, recent, state };
+  return { root: git.root, branches, remotes, tags, base, aheadOfBase, merged, recent, state };
 }
 
 function sameRecord<T extends object>(a: T | undefined, b: T | undefined): boolean {
@@ -79,6 +83,7 @@ export function sameSnapshot(a: RepoSnapshot, b: RepoSnapshot): boolean {
     a.root === b.root &&
     sameList(a.branches, b.branches, sameRecord) &&
     sameList(a.remotes, b.remotes) &&
+    sameList(a.tags, b.tags, sameRecord) &&
     sameList(a.recent, b.recent) &&
     sameRecord(a.base, b.base) &&
     sameRecord(a.state, b.state) &&
