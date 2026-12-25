@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.0
+## 0.4.0
+
+The first version on GitHub Releases. 0.3.0 was not released; its changes are listed here.
 
 - Added: when a push is rejected, **Merge and Push** (first option) merges the remote branch and pushes; **Checkout and Merge** when the branch is not checked out. It stops if the working tree has uncommitted changes.
 - Added: conflict file list for merges and rebases, opening each file in the Merge Editor, with bulk "take mine" / "take incoming" and abort; notices for files left and for all conflicts resolved.
