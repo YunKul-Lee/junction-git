@@ -61,6 +61,25 @@ suite('branch commands', function () {
       return s?.contextValue === 'branch-local-head';
     });
   });
+
+  test('junction.updateFromBase merges the remote base branch', async () => {
+    git('switch', 'topic');
+    const before = git('rev-parse', 'topic');
+    const config = vscode.workspace.getConfiguration('junction');
+    await config.update('confirmMerge', false, vscode.ConfigurationTarget.Global);
+    try {
+      const sha = git('commit-tree', 'develop^{tree}', '-p', 'develop', '-m', 'remote-work');
+      git('push', 'origin', `${sha}:refs/heads/develop`);
+      await vscode.commands.executeCommand('junction.updateFromBase');
+      // Throws when the commit is not in topic.
+      git('merge-base', '--is-ancestor', sha, 'topic');
+    } finally {
+      await config.update('confirmMerge', undefined, vscode.ConfigurationTarget.Global);
+      git('switch', 'topic');
+      git('reset', '--hard', before);
+      git('push', '--force', 'origin', 'develop:develop');
+    }
+  });
 });
 
 suite('merge editor', () => {

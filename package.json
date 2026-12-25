@@ -2,7 +2,7 @@
   "name": "junction",
   "displayName": "Junction for Git",
   "description": "Branch sidebar for Git: browse, switch and manage branches and pull requests.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "TODO-publisher",
   "license": "MIT",
   "engines": {
@@ -155,6 +155,12 @@
         "category": "Junction"
       },
       {
+        "command": "junction.updateFromBase",
+        "title": "%junction.cmd.updateFromBase%",
+        "category": "Junction",
+        "icon": "$(git-merge)"
+      },
+      {
         "command": "junction.mergeIntoCurrent",
         "title": "%junction.cmd.mergeIntoCurrent%",
         "category": "Junction"
@@ -188,6 +194,11 @@
           "command": "junction.fetch",
           "when": "view == junction.branches",
           "group": "1_actions@1"
+        },
+        {
+          "command": "junction.updateFromBase",
+          "when": "view == junction.branches",
+          "group": "1_actions@2"
         },
         {
           "command": "junction.filter",
@@ -300,6 +311,11 @@
           "command": "junction.rebaseCurrentOnto",
           "when": "view == junction.branches && viewItem =~ /^branch-(local|local-merged|remote)$/",
           "group": "1_merge@2"
+        },
+        {
+          "command": "junction.updateFromBase",
+          "when": "view == junction.branches && viewItem == branch-local-head",
+          "group": "1_merge@3"
         },
         {
           "command": "junction.continueOperation",

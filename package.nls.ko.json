@@ -16,6 +16,7 @@
   "junction.cmd.pull": "풀",
   "junction.cmd.fetch": "모든 원격 저장소 페치",
   "junction.cmd.sync": "기준 브랜치 동기화",
+  "junction.cmd.updateFromBase": "기준 브랜치 가져오기",
   "junction.cmd.cleanupMerged": "병합된 브랜치 정리",
   "junction.cmd.createPr": "PR 만들기",
   "junction.cmd.createPrPickTarget": "대상 브랜치를 골라 PR 만들기…",

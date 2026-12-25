@@ -24,6 +24,25 @@ describe('package.json pull request contributions', () => {
   });
 });
 
+describe('package.json update from base contributions', () => {
+  const entries = (menu: string): { command: string; when?: string; group?: string }[] =>
+    pkg.contributes.menus[menu].filter((m: { command: string }) => m.command === 'junction.updateFromBase');
+
+  it('offers the command on the current branch, in the view menu and in the Command Palette', () => {
+    expect(entries('view/item/context')).toEqual([
+      {
+        command: 'junction.updateFromBase',
+        when: 'view == junction.branches && viewItem == branch-local-head',
+        group: '1_merge@3',
+      },
+    ]);
+    expect(entries('view/title')).toEqual([
+      { command: 'junction.updateFromBase', when: 'view == junction.branches', group: '1_actions@2' },
+    ]);
+    expect(entries('commandPalette')).toEqual([]);
+  });
+});
+
 describe('docs', () => {
   const readme = readFileSync(join(__dirname, '../../README.md'), 'utf8');
   const changelog = readFileSync(join(__dirname, '../../CHANGELOG.md'), 'utf8');
@@ -36,12 +55,16 @@ describe('docs', () => {
     }
   });
 
+  it('documents Update from Base Branch', () => {
+    expect(readme).toContain('Update from Base Branch');
+  });
+
   it('does not promise per-server menu hiding', () => {
     expect(readme).not.toContain('hides the pull request menu for that server');
   });
 
   it('matches the package version in the changelog', () => {
-    expect(pkg.version).toBe('0.3.0');
+    expect(pkg.version).toBe('0.4.0');
     expect(changelog).toContain(`## ${pkg.version}`);
   });
 });
