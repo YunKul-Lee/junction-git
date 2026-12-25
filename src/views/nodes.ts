@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { BranchRef, ChangeStatus, Commit, FileChange } from '../git/types';
+import { BranchRef, ChangeStatus, Commit, FileChange, HistoryEntry } from '../git/types';
 import { headColor, headUri } from '../vscode/headDecoration';
 import { BranchBadges, describeBranch, TreeEntry } from '../model/tree';
 import { RepoSnapshot } from '../model/repoModel';
@@ -83,9 +83,8 @@ export class BranchNode extends vscode.TreeItem {
     readonly snap: RepoSnapshot,
     readonly branch: BranchRef,
     label: string,
-    hasChildren: boolean,
   ) {
-    super(label, hasChildren ? Collapsed : None);
+    super(label, Collapsed);
     this.id = `branch:${key(repo)}:${branch.kind}:${branch.name}`;
     this.commitsKey = this.id;
     const base = snap.base;
@@ -166,6 +165,33 @@ export class CommitNode extends vscode.TreeItem {
     this.description = relativeTime(commit.time);
     this.iconPath = new vscode.ThemeIcon('git-commit');
     this.tooltip = `${commit.shortHash} ${commit.subject}\n${commit.author}`;
+  }
+}
+
+/** Every commit of a branch, back to the first one. */
+export class HistoryNode extends vscode.TreeItem {
+  readonly commitsKey: string;
+  constructor(
+    readonly repo: RepoHandle,
+    readonly branch: BranchRef,
+    parentId: string,
+  ) {
+    super(vscode.l10n.t('Commit History'), Collapsed);
+    this.id = `${parentId}/history`;
+    this.commitsKey = this.id;
+    this.contextValue = 'history';
+    this.iconPath = new vscode.ThemeIcon('history');
+  }
+}
+
+export class HistoryCommitNode extends CommitNode {
+  constructor(repo: RepoHandle, entry: HistoryEntry, parentId: string) {
+    super(repo, entry.commit, parentId);
+    this.description = [entry.refs.join(', '), relativeTime(entry.commit.time)].filter(Boolean).join(' · ');
+    if (!entry.pushed) {
+      this.iconPath = new vscode.ThemeIcon('arrow-circle-up', new vscode.ThemeColor('charts.orange'));
+      this.tooltip = `${String(this.tooltip)}\n${vscode.l10n.t('Not pushed yet')}`;
+    }
   }
 }
 
@@ -268,6 +294,7 @@ export type Node =
   | BranchNode
   | RangeChangesNode
   | CommitNode
+  | HistoryNode
   | FileNode
   | MoreNode
   | CompareNode

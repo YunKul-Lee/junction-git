@@ -87,12 +87,12 @@ suite('branch tree', function () {
     return (await kids(folder)).find((n) => label(n) === 'search')!;
   }
 
-  test('feature/search children: range node then 2 commits', async () => {
+  test('feature/search children: range node, 2 commits, then the history', async () => {
     const c = await kids(await searchNode());
     assert.strictEqual(c[0].contextValue, 'range-changes');
     assert.deepStrictEqual(
       c.slice(1).map((n) => n.contextValue),
-      ['commit', 'commit'],
+      ['commit', 'commit', 'history'],
     );
   });
 

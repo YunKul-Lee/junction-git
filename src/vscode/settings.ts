@@ -16,7 +16,7 @@ export function readSettings(scope?: vscode.Uri): JunctionSettings {
     baseBranch: cfg.get<string>('baseBranch', ''),
     branchSort: cfg.get<'recent' | 'name'>('branchSort', 'recent'),
     groupByFolder: cfg.get<boolean>('groupByFolder', true),
-    commitLimit: Math.max(1, cfg.get<number>('commitLimit', 50)),
+    commitLimit: Math.max(1, cfg.get<number>('commitLimit', 10)),
     confirmMerge: cfg.get<boolean>('confirmMerge', true),
     // Every scope's entries, most specific first (VS Code would otherwise let one scope's array hide the others).
     pullRequestServers: serversFromScopes(cfg.inspect<PrServer[]>('pullRequest.servers')),

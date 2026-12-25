@@ -446,7 +446,7 @@
         },
         "junction.commitLimit": {
           "type": "number",
-          "default": 50,
+          "default": 10,
           "minimum": 1,
           "description": "%junction.config.commitLimit%"
         },

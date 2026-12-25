@@ -15,6 +15,7 @@ A branch sidebar for Git in VS Code. Browse local and remote branches, switch be
 - **Update from Base Branch**: fetches the base branch (for example `origin/develop`) and merges its new commits into your current branch, after showing how many there are. It is in the context menu of the current branch, the view's `…` menu and the Command Palette. It never pushes and leaves your local base branch alone.
 - **Merge on a rejected push**: when a push is rejected because the remote has new commits, the first choice is **Merge and Push**. It merges the remote branch into yours and pushes. Force push (with lease) is still offered, but you have to choose it in that dialog.
 - **Conflict list**: when a merge or rebase stops on conflicts, the conflicted files open in one list (**Open Conflicts** on the status node reopens it). Pick a file to open it in the Merge Editor, or resolve all of them with **Accept Mine for All** or **Accept Theirs for All**. Junction tells you how many files are left and, when none are, offers to finish the merge (and push, if it started from a rejected push).
+- **Commit History** inside every branch: expand it for all commits back to the first one, with the branches and tags at each commit and an orange arrow on commits that are not pushed yet. Expand a commit for its files and diffs.
 - **Compare** any branch with the current one and browse per-file diffs, or expand a branch to see its commits.
 - **Clean up merged branches** in one step, and **sync the base branch** without leaving your current branch.
 - **Create Pull Request** for GitHub, GitLab, Bitbucket Cloud and Bitbucket Data Center, including self-hosted GitHub Enterprise and GitLab. The page opens in the browser with source and target branches filled in.
@@ -33,7 +34,7 @@ A branch sidebar for Git in VS Code. Browse local and remote branches, switch be
 | `junction.baseBranch` | `""` | Base branch that others are compared against. Empty detects `develop`, `main` or `master`. |
 | `junction.branchSort` | `"recent"` | Sort order in the tree: `recent` or `name`. |
 | `junction.groupByFolder` | `true` | Group branches into folders by name prefix. |
-| `junction.commitLimit` | `50` | Commits shown under a branch before "Load more". |
+| `junction.commitLimit` | `10` | Commits shown under a branch before "Load more". |
 | `junction.pullRequest.servers` | `[]` | Git servers used to build pull request URLs (see below). |
 | `junction.confirmMerge` | `true` | Ask before merging or rebasing. |
 
@@ -105,6 +106,7 @@ The conflict list also opens from **Open Conflicts** on the status node at the t
 - [ ] On a feature branch, run **Update from Base Branch** when the remote base has a conflicting commit, and confirm the conflict list opens and nothing is pushed.
 - [ ] Create a modify/delete conflict (one side deleted the file), pick it in the conflict list, and confirm it opens in the normal editor with a note to edit or delete it and then stage it. Check on VS Code 1.88 and on stable.
 - [ ] Edit a file and add a new one: the number on the Junction icon goes up by two, and disappears after committing. Restart VS Code with changes present and confirm the number shows without opening Junction.
+- [ ] Expand **Commit History** in a branch, then commit and push: the orange arrow on the new commit appears and disappears.
 - [ ] With `"locale": "ko"` (Configure Display Language), the sidebar, notifications, Command Palette titles and settings descriptions appear in Korean.
 
 ## 한국어
@@ -112,6 +114,8 @@ The conflict list also opens from **Open Conflicts** on the status node at the t
 Junction for Git은 VS Code 활동 표시줄에서 로컬/원격 브랜치를 보고, 전환하고, 병합 여부를 확인하고, PR을 여는 브랜치 사이드바입니다. 명령 팔레트의 **Junction: 브랜치 체크아웃…** 으로 빠르게 브랜치를 전환할 수 있습니다. 표시 언어를 한국어로 설정하면 UI가 한국어로 표시됩니다. PR은 GitHub, GitLab, Bitbucket(Cloud/Data Center)에서 브라우저로 생성합니다. github.com, gitlab.com, bitbucket.org는 설정 없이 바로 열리고, 사내 서버는 처음 한 번 서버 종류를 고릅니다. PR 기능이 없는 서버는 **이 서버는 PR 기능이 없음**을 고르면 메뉴가 숨겨집니다. squash 병합은 병합됨으로 표시되지 않습니다.
 
 체크아웃된 브랜치는 초록색 체크 아이콘과 이름, **현재** 표시로 강조됩니다. 활동 표시줄의 Junction 아이콘에는 새 파일을 포함해 커밋하지 않은 파일 수가 표시됩니다(열린 저장소 합계).
+
+브랜치를 펼치면 맨 아래에 **커밋 이력**이 있고, 이것을 펼치면 그 브랜치의 전체 커밋이 나옵니다. 아직 푸시하지 않은 커밋은 주황색 화살표로 표시되고, 커밋을 펼치면 바뀐 파일을 볼 수 있습니다.
 
 **기준 브랜치 가져오기**는 원격 기준 브랜치(예: `origin/develop`)를 페치한 뒤 새 커밋 수를 보여주고 현재 브랜치에 병합합니다. 현재 브랜치의 우클릭 메뉴, 뷰의 `…` 메뉴, 명령 팔레트에서 실행할 수 있으며, 푸시하지 않고 로컬 기준 브랜치도 바꾸지 않습니다.
 

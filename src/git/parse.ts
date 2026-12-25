@@ -12,6 +12,9 @@ export const REF_FORMAT = [
 
 export const LOG_FORMAT = '%H%x00%h%x00%P%x00%an%x00%at%x00%s%x1e';
 
+/** `LOG_FORMAT` with the full names of the refs at the commit in front. */
+export const HISTORY_FORMAT = `%D%x00${LOG_FORMAT}`;
+
 export function parseTrack(track: string): { ahead: number; behind: number; gone: boolean } {
   if (track.includes('gone')) {
     return { ahead: 0, behind: 0, gone: true };
@@ -77,6 +80,23 @@ export function parseLog(out: string): Commit[] {
     });
   }
   return commits;
+}
+
+/** Parses `HISTORY_FORMAT` output (with `--decorate=full`). */
+export function parseHistory(out: string): { commit: Commit; refs: string[] }[] {
+  return out.split('\x1e').flatMap((rec) => {
+    const text = rec.replace(/^\n+/, '');
+    const end = text.indexOf('\0');
+    return parseLog(text.slice(end + 1)).map((commit) => ({ commit, refs: parseDecoration(text.slice(0, end)) }));
+  });
+}
+
+/** 'HEAD -> refs/heads/main, refs/remotes/origin/main, tag: refs/tags/v1' to short names, without any HEAD. */
+function parseDecoration(text: string): string[] {
+  return text.split(', ').flatMap((d) => {
+    const m = /refs\/(?:heads|remotes|tags)\/(.+)$/.exec(d);
+    return m && !(d.startsWith('refs/remotes/') && m[1].endsWith('/HEAD')) ? [m[1]] : [];
+  });
 }
 
 /** Parses `--name-status -z` output: status NUL path NUL [path NUL] (R/C carry two paths). */

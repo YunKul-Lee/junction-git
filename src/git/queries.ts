@@ -1,15 +1,17 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import {
+  HISTORY_FORMAT,
   LOG_FORMAT,
   parseAheadBehind,
+  parseHistory,
   parseLog,
   parseNameStatus,
   parseRecentCheckouts,
   parseRefs,
   REF_FORMAT,
 } from './parse';
-import { BranchRef, Commit, FileChange, Git, GitError, RepoState } from './types';
+import { BranchRef, Commit, FileChange, Git, GitError, HistoryEntry, RepoState } from './types';
 
 export async function listBranches(git: Git): Promise<BranchRef[]> {
   const remotes = (await git.run(['remote'])).split('\n').filter(Boolean);
@@ -119,6 +121,27 @@ export async function logRange(
     `${exclude}..${include}`,
   ]);
   return parseLog(out);
+}
+
+/** The newest `limit` commits of `ref`, back to the first commit; undefined when `ref` does not exist. */
+export async function history(git: Git, ref: string, limit: number): Promise<HistoryEntry[] | undefined> {
+  let tip: string;
+  try {
+    tip = (await git.run(['rev-parse', '-q', '--verify', `${ref}^{commit}`])).trim();
+  } catch (e) {
+    if (e instanceof GitError && e.exitCode === 1) {
+      return undefined;
+    }
+    throw e;
+  }
+  const [out, remotes] = await Promise.all([
+    git.run(['log', '--decorate=full', `--format=${HISTORY_FORMAT}`, '-n', String(limit), tip, '--']),
+    git.run(['remote']),
+  ]);
+  const unpushed = new Set(
+    remotes.trim() ? (await git.run(['rev-list', tip, '--not', '--remotes', '--'])).split('\n') : [],
+  );
+  return parseHistory(out).map((e) => ({ ...e, pushed: !unpushed.has(e.commit.hash) }));
 }
 
 export async function commitFiles(git: Git, hash: string): Promise<FileChange[]> {

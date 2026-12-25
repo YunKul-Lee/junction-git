@@ -46,6 +46,14 @@ export interface Commit {
   subject: string;
 }
 
+export interface HistoryEntry {
+  commit: Commit;
+  /** Branches and tags at this commit, e.g. 'main', 'origin/main', 'v1.0'. */
+  refs: string[];
+  /** On some remote branch; always true in a repository without remotes. */
+  pushed: boolean;
+}
+
 export type ChangeStatus = 'A' | 'M' | 'D' | 'R' | 'C' | 'T';
 
 export interface FileChange {

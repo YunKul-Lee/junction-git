@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { commitFiles, logRange, rangeFiles } from '../git/queries';
+import { commitFiles, history, logRange, rangeFiles } from '../git/queries';
 import { Commit } from '../git/types';
 import { loadSnapshot, RepoSnapshot, sameSnapshot } from '../model/repoModel';
 import { buildEntries, TreeEntry } from '../model/tree';
@@ -13,6 +13,8 @@ import {
   ErrorNode,
   FileNode,
   FolderNode,
+  HistoryCommitNode,
+  HistoryNode,
   MoreNode,
   Node,
   RangeChangesNode,
@@ -287,6 +289,9 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
     if (element instanceof BranchNode) {
       return this.branchChildren(element);
     }
+    if (element instanceof HistoryNode) {
+      return this.historyNodes(element);
+    }
     if (element instanceof RangeChangesNode) {
       const { mergeBase, files } = await rangeFiles(element.repo.git, element.baseRef, element.tip.hash);
       const refs = { left: mergeBase, right: element.tip.hash };
@@ -368,19 +373,20 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
   }
 
   private entryNodes(repo: RepoHandle, snap: RepoSnapshot, section: SectionNode, entries: TreeEntry[]): Node[] {
-    const base = snap.base;
     return entries.map((e) => {
       if (e.type === 'folder') {
         return new FolderNode(repo, snap, section, e, this.filter !== undefined);
       }
-      const b = e.branch;
-      const isBase = !!base && (b.name === base.local || b.name === base.remoteRef);
-      const hasChildren = base ? (isBase ? b.name === base.local && !!base.remoteRef : true) : false;
-      return new BranchNode(repo, snap, b, e.label, hasChildren);
+      return new BranchNode(repo, snap, e.branch, e.label);
     });
   }
 
   private async branchChildren(node: BranchNode): Promise<Node[]> {
+    return [...(await this.ownCommits(node)), new HistoryNode(node.repo, node.branch, node.id as string)];
+  }
+
+  /** What sets the branch apart from the base branch. */
+  private async ownCommits(node: BranchNode): Promise<Node[]> {
     const { repo, snap, branch } = node;
     const base = snap.base;
     if (!base) {
@@ -397,6 +403,19 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
       return this.commitNodes(node, repo, base.local, base.remoteRef, node.commitsKey);
     }
     return [];
+  }
+
+  private async historyNodes(node: HistoryNode): Promise<Node[]> {
+    const { repo, branch } = node;
+    const limit = this.shown.get(node.commitsKey) ?? readSettings(repo.root).commitLimit;
+    const ref = `refs/${branch.kind === 'local' ? 'heads' : 'remotes'}/${branch.name}`;
+    // Undefined when the branch was deleted a moment ago; the refresh on its way removes the row.
+    const entries = (await history(repo.git, ref, limit + 1)) ?? [];
+    const out: Node[] = entries.slice(0, limit).map((e) => new HistoryCommitNode(repo, e, node.id as string));
+    if (entries.length > limit) {
+      out.push(new MoreNode(node, node.commitsKey));
+    }
+    return out;
   }
 
   private async commitNodes(
