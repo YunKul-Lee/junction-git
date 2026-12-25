@@ -66,6 +66,20 @@ describe('update from base branch', () => {
     expect(await repo.sh('ls-remote', 'origin', 'refs/heads/feature/x')).toBe('');
   });
 
+  it('names the files that will conflict, using what was just fetched', async () => {
+    await advance('develop', 'own.txt');
+    const c = await ctx([undefined]);
+    await updateFromBaseFlow(c, { confirm: true });
+    expect(c.ui.of('confirm')[0].opts?.detail).toEqual({ key: 'Expected conflicts ({0}): {1}', args: [1, 'own.txt'] });
+  });
+
+  it('says nothing about conflicts when there are none', async () => {
+    await advance('develop');
+    const c = await ctx([undefined]);
+    await updateFromBaseFlow(c, { confirm: true });
+    expect(c.ui.of('confirm')[0].opts?.detail).toBeUndefined();
+  });
+
   it('cancel leaves the branch alone', async () => {
     await advance('develop');
     const before = await rev('HEAD');

@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { BranchRef, ChangeStatus, Commit, FileChange, HistoryEntry, TagRef } from '../git/types';
+import { BranchRef, ChangeStatus, Commit, ConflictFile, FileChange, HistoryEntry, TagRef } from '../git/types';
 import { headColor, headUri } from '../vscode/headDecoration';
 import { BranchBadges, describeBranch, TreeEntry } from '../model/tree';
 import { RepoSnapshot } from '../model/repoModel';
@@ -83,6 +83,8 @@ export class BranchNode extends vscode.TreeItem {
     readonly snap: RepoSnapshot,
     readonly branch: BranchRef,
     label: string,
+    /** Files expected to conflict with the base branch. */
+    conflicts = 0,
   ) {
     super(label, Collapsed);
     this.id = `branch:${key(repo)}:${branch.kind}:${branch.name}`;
@@ -108,7 +110,8 @@ export class BranchNode extends vscode.TreeItem {
       this.iconPath = new vscode.ThemeIcon('pass-filled', headColor());
       this.resourceUri = headUri(branch.name);
       // Said in words too, for people who cannot tell the color apart.
-      this.description = [vscode.l10n.t('current'), description].filter(Boolean).join(' · ');
+      const warning = conflicts > 0 ? vscode.l10n.t('⚠ {0} may conflict', conflicts) : '';
+      this.description = [vscode.l10n.t('current'), description, warning].filter(Boolean).join(' · ');
     } else {
       this.iconPath = new vscode.ThemeIcon(this.contextValue === 'branch-local-merged' ? 'check' : 'git-branch');
       this.description = description;
@@ -138,6 +141,28 @@ function tooltipFor(b: BranchRef): vscode.MarkdownString {
 }
 
 const escapeMd = (s: string): string => s.replace(/([\\`*_{}[\]()#+\-.!<>|])/g, '\\$1');
+
+/** Commits whose merge was tried out: `ours` is the current branch, `theirs` the base branch. */
+export interface ConflictPreview {
+  ours: string;
+  theirs: string;
+  paths: string[];
+}
+
+export class ConflictPreviewNode extends vscode.TreeItem {
+  constructor(
+    readonly repo: RepoHandle,
+    readonly preview: ConflictPreview,
+    baseRef: string,
+    parentId: string,
+  ) {
+    super(vscode.l10n.t('Expected conflicts with {0}', baseRef), Collapsed);
+    this.id = `${parentId}/conflicts`;
+    this.contextValue = 'conflict-preview';
+    this.iconPath = new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'));
+    this.tooltip = vscode.l10n.t('Based on commits and the last fetch; uncommitted changes are not included.');
+  }
+}
 
 export class RangeChangesNode extends vscode.TreeItem {
   constructor(
@@ -261,6 +286,21 @@ export class FileNode extends vscode.TreeItem {
   }
 }
 
+export class ConflictFileNode extends FileNode {
+  constructor(repo: RepoHandle, file: ConflictFile, preview: ConflictPreview, parentId: string) {
+    super(repo, file.change ?? { status: 'M', path: file.path }, { left: preview.theirs, right: preview.ours }, parentId);
+    // Both names of a renamed file may be listed, so the row goes by the conflict's own path.
+    this.label = path.posix.basename(file.path);
+    this.id = `${parentId}/file:${file.path}`;
+    this.resourceUri = vscode.Uri.from({ scheme: 'junction-file', path: `/${file.path}` });
+    const dir = path.posix.dirname(file.path);
+    this.description = dir === '.' ? undefined : dir;
+    if (!file.change) {
+      this.command = undefined;
+    }
+  }
+}
+
 const statusLetter = (s: ChangeStatus): string => s;
 
 export class MoreNode extends vscode.TreeItem {
@@ -332,6 +372,7 @@ export type Node =
   | SectionNode
   | FolderNode
   | BranchNode
+  | ConflictPreviewNode
   | RangeChangesNode
   | CommitNode
   | HistoryNode

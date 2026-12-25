@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { commitFiles, history, logRange, rangeFiles } from '../git/queries';
+import { commitFiles, conflictFiles, expectedConflicts, history, logRange, rangeFiles } from '../git/queries';
 import { loadSnapshot, RepoSnapshot, sameSnapshot } from '../model/repoModel';
 import { buildEntries, TreeEntry } from '../model/tree';
 import { GitConnection, RepoHandle } from '../vscode/gitApi';
@@ -9,6 +9,9 @@ import {
   CommitNode,
   CompareNode,
   CompareSideNode,
+  ConflictFileNode,
+  ConflictPreview,
+  ConflictPreviewNode,
   ErrorNode,
   FileNode,
   FolderNode,
@@ -42,6 +45,8 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
 
   private results = new Map<string, Promise<LoadResult>>();
   private snaps = new Map<string, RepoSnapshot>();
+  /** Per repository: the last merge tried out; `paths` is undefined while running or when git cannot tell. */
+  private previews = new Map<string, { ours: string; theirs: string; paths?: string[]; abort: AbortController }>();
   private shown = new Map<string, number>();
   private subscribed = new Map<string, vscode.Disposable>();
   private pending = new Set<string>();
@@ -69,6 +74,7 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
   dispose(): void {
     clearTimeout(this.timer);
     this.running?.abort.abort();
+    this.previews.forEach((p) => p.abort.abort());
     this.sub.dispose();
     this.subscribed.forEach((d) => d.dispose());
     this.changeEmitter.dispose();
@@ -168,6 +174,8 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
       if (!live.has(k)) {
         this.results.delete(k);
         this.snaps.delete(k);
+        this.previews.get(k)?.abort.abort();
+        this.previews.delete(k);
         changed = true;
       }
     }
@@ -207,6 +215,7 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
       }
       this.results.set(k, Promise.resolve(result));
       this.snaps.set(k, result.snap);
+      void this.tryMerge(repo, result.snap);
     } else if (prev) {
       this.results.set(k, Promise.resolve({ snap: prev }));
       return false;
@@ -215,6 +224,44 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
     }
     this.loadedEmitter.fire();
     return true;
+  }
+
+  /** The commits to try to merge: the current branch and the base branch, unless they are the same branch. */
+  private mergeSides(snap: RepoSnapshot): { ours: string; theirs: string } | undefined {
+    const { base, state } = snap;
+    const head = snap.branches.find((b) => b.kind === 'local' && b.isHead);
+    if (!base || !head || head.name === base.local || state.merging || state.rebase) {
+      return undefined;
+    }
+    const kind = base.remoteRef ? 'remote' : 'local';
+    const theirs = snap.branches.find((b) => b.kind === kind && b.name === base.compareRef);
+    return theirs && { ours: head.hash, theirs: theirs.hash };
+  }
+
+  /** Looks for conflicts with the base branch after the tree is shown, once per pair of commits. */
+  private async tryMerge(repo: RepoHandle, snap: RepoSnapshot): Promise<void> {
+    const k = repo.root.fsPath;
+    const sides = this.mergeSides(snap);
+    const prev = this.previews.get(k);
+    if (!sides || (prev?.ours === sides.ours && prev.theirs === sides.theirs)) {
+      return;
+    }
+    prev?.abort.abort();
+    const entry = { ...sides, paths: undefined as string[] | undefined, abort: new AbortController() };
+    this.previews.set(k, entry);
+    entry.paths = await expectedConflicts(repo.git, sides.ours, sides.theirs, entry.abort.signal);
+    if (this.previews.get(k) === entry && !entry.abort.signal.aborted && entry.paths?.length) {
+      this.changeEmitter.fire(undefined);
+    }
+  }
+
+  /** Conflicts to show for this snapshot; undefined when none are known. */
+  private conflictsOf(repo: RepoHandle, snap: RepoSnapshot): ConflictPreview | undefined {
+    const sides = this.mergeSides(snap);
+    const found = this.previews.get(repo.root.fsPath);
+    return sides && found?.paths?.length && found.ours === sides.ours && found.theirs === sides.theirs
+      ? { ...sides, paths: found.paths }
+      : undefined;
   }
 
   private result(repo: RepoHandle): Promise<LoadResult> {
@@ -292,6 +339,11 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
     }
     if (element instanceof BranchNode) {
       return this.branchChildren(element);
+    }
+    if (element instanceof ConflictPreviewNode) {
+      const { repo, preview } = element;
+      const files = await conflictFiles(repo.git, preview.ours, preview.theirs, preview.paths);
+      return files.map((f) => new ConflictFileNode(repo, f, preview, element.id as string));
     }
     if (element instanceof HistoryNode) {
       const { kind, name } = element.branch;
@@ -394,12 +446,20 @@ export class BranchTreeProvider implements vscode.TreeDataProvider<Node>, vscode
       if (e.type === 'folder') {
         return new FolderNode(repo, snap, section, e, this.filter !== undefined);
       }
-      return new BranchNode(repo, snap, e.branch, e.label);
+      const conflicts = e.branch.isHead ? this.conflictsOf(repo, snap)?.paths.length : undefined;
+      return new BranchNode(repo, snap, e.branch, e.label, conflicts);
     });
   }
 
   private async branchChildren(node: BranchNode): Promise<Node[]> {
-    return [...(await this.ownCommits(node)), new HistoryNode(node.repo, node.branch, node.id as string)];
+    const { repo, snap, branch } = node;
+    const id = node.id as string;
+    const out: Node[] = [];
+    const conflicts = branch.isHead ? this.conflictsOf(repo, snap) : undefined;
+    if (conflicts && snap.base) {
+      out.push(new ConflictPreviewNode(repo, conflicts, snap.base.compareRef, id));
+    }
+    return [...out, ...(await this.ownCommits(node)), new HistoryNode(repo, branch, id)];
   }
 
   /** What sets the branch apart from the base branch. */

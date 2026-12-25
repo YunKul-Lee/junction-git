@@ -29,7 +29,7 @@ export function createGit(
           if (error) {
             const code = (error as NodeJS.ErrnoException & { code?: unknown }).code;
             const exitCode = typeof code === 'number' ? code : null;
-            reject(new GitError(args, exitCode, stderr || error.message));
+            reject(new GitError(args, exitCode, stderr || error.message, stdout));
             return;
           }
           resolve(stdout);

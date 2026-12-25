@@ -3,6 +3,7 @@ export class GitError extends Error {
     readonly args: string[],
     readonly exitCode: number | null,
     readonly stderr: string,
+    readonly stdout = '',
   ) {
     super(`git ${args.join(' ')} failed (exit ${exitCode ?? 'null'}): ${stderr.trim()}`);
     this.name = 'GitError';
@@ -70,6 +71,13 @@ export interface FileChange {
   status: ChangeStatus;
   path: string;
   oldPath?: string;
+}
+
+/** A file expected to conflict in a merge. */
+export interface ConflictFile {
+  path: string;
+  /** From their version to ours; undefined when neither side has a file of this name. */
+  change?: FileChange;
 }
 
 export interface RepoState {

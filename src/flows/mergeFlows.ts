@@ -1,13 +1,28 @@
 import * as ops from '../git/operations';
-import { repoState } from '../git/queries';
+import { expectedConflicts, repoState } from '../git/queries';
 import { BranchRef, Git, GitError } from '../git/types';
 import type { FlowCtx } from './branchFlows';
-import type { FlowResult } from './ui';
+import type { FlowResult, Msg } from './ui';
 
 /** `'conflicts'`: the operation stopped on conflicts and is still in progress. */
 export type MergeResult = FlowResult | 'conflicts';
 
 const fullRef = (b: BranchRef): string => (b.kind === 'local' ? `refs/heads/${b.name}` : `refs/remotes/${b.name}`);
+
+const MAX_LISTED_FILES = 10;
+
+/** Names the files that will conflict; undefined when there are none or git cannot tell. */
+async function conflictDetail(git: Git, ours: string, theirs: string): Promise<Msg | undefined> {
+  const files = (await expectedConflicts(git, ours, theirs)) ?? [];
+  if (files.length === 0) {
+    return undefined;
+  }
+  const listed = files.slice(0, MAX_LISTED_FILES);
+  if (files.length > listed.length) {
+    listed.push('…');
+  }
+  return { key: 'Expected conflicts ({0}): {1}', args: [files.length, listed.join(', ')] };
+}
 
 async function stoppedOnConflicts(git: Git): Promise<boolean> {
   const state = await repoState(git);
@@ -91,7 +106,7 @@ export async function updateFromBaseFlow(c: FlowCtx, opts: { confirm: boolean })
     const choice = await ui.confirm(
       { key: 'Merge {1} new commits from {0} into {2}?', args: [from.name, count, head] },
       [{ key: 'Merge' }],
-      { modal: true },
+      { modal: true, detail: await conflictDetail(git, `refs/heads/${head}`, fullRef(from)) },
     );
     if (choice === undefined) {
       return 'cancelled';

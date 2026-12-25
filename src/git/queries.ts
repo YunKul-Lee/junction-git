@@ -13,7 +13,7 @@ import {
   REF_FORMAT,
   TAG_FORMAT,
 } from './parse';
-import { BranchRef, Commit, FileChange, Git, GitError, HistoryEntry, RepoState, TagRef } from './types';
+import { BranchRef, Commit, ConflictFile, FileChange, Git, GitError, HistoryEntry, RepoState, TagRef } from './types';
 
 export async function listBranches(git: Git): Promise<BranchRef[]> {
   const remotes = (await git.run(['remote'])).split('\n').filter(Boolean);
@@ -193,6 +193,41 @@ export async function rangeFiles(
   const mergeBase = (await git.run(['merge-base', baseRef, tip])).trim();
   const out = await git.run(['diff', '--name-status', '-M', '-z', mergeBase, tip, '--']);
   return { mergeBase, files: parseNameStatus(out) };
+}
+
+/**
+ * Paths that would conflict when merging `theirs` into `ours`, without touching the working tree or index.
+ * Undefined when that cannot be told: git before 2.38, unrelated histories, a missing ref.
+ */
+export async function expectedConflicts(
+  git: Git,
+  ours: string,
+  theirs: string,
+  signal?: AbortSignal,
+): Promise<string[] | undefined> {
+  try {
+    const { major, minor } = await git.version();
+    if (major < 2 || (major === 2 && minor < 38)) {
+      return undefined;
+    }
+    await git.run(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', ours, theirs], { signal });
+    return [];
+  } catch (e) {
+    // Exit 1: merged with conflicts. The output is the tree's hash, then the paths.
+    if (e instanceof GitError && e.exitCode === 1 && e.stdout) {
+      return e.stdout.split('\0').slice(1).filter(Boolean);
+    }
+    return undefined;
+  }
+}
+
+/** How each conflicting path differs between the two sides. */
+export async function conflictFiles(git: Git, ours: string, theirs: string, paths: string[]): Promise<ConflictFile[]> {
+  const changes = parseNameStatus(await git.run(['diff', '--name-status', '-M', '-z', theirs, ours, '--']));
+  return paths.map((p) => {
+    const change = changes.find((c) => c.path === p) ?? changes.find((c) => c.oldPath === p);
+    return change ? { path: p, change } : { path: p };
+  });
 }
 
 async function gitPathExists(git: Git, name: string): Promise<string | undefined> {
