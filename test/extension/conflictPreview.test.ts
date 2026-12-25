@@ -35,7 +35,7 @@ suite('expected conflicts on the current branch', function () {
   }
 
   suiteSetup(async () => {
-    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction')!;
+    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction-for-git')!;
     tree = ((await ext.activate()) as { tree: Provider }).tree;
   });
 

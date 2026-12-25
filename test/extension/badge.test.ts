@@ -25,7 +25,7 @@ suite('change count badge', function () {
   }
 
   suiteSetup(async () => {
-    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction')!;
+    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction-for-git')!;
     badge = ((await ext.activate()) as { badge: () => vscode.ViewBadge | undefined }).badge;
   });
 

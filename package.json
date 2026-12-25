@@ -1,11 +1,34 @@
 {
-  "name": "junction",
+  "name": "junction-for-git",
   "displayName": "Junction for Git",
   "description": "Branch sidebar for Git: browse, switch and manage branches and pull requests.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "icon": "media/icon.png",
-  "publisher": "TODO-publisher",
+  "publisher": "yunkul-lee",
   "license": "MIT",
+  "homepage": "https://github.com/YunKul-Lee/junction-git#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YunKul-Lee/junction-git.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YunKul-Lee/junction-git/issues"
+  },
+  "keywords": [
+    "git",
+    "branch",
+    "branches",
+    "merge",
+    "conflict",
+    "pull request",
+    "github",
+    "gitlab",
+    "bitbucket"
+  ],
+  "galleryBanner": {
+    "color": "#0B6B4F",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.88.0"
   },

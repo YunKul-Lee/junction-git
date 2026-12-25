@@ -9,7 +9,7 @@ suite('openExternalUrl', () => {
   type Api = { openExternalUrl(u: string, open: (t: vscode.Uri) => Thenable<boolean>): Thenable<boolean> };
   for (const url of urls) {
     test(`hands over the exact string ${url}`, async () => {
-      const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction')!;
+      const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction-for-git')!;
       const api = (await ext.activate()) as Api;
       const seen: unknown[] = [];
       await api.openExternalUrl(url, (t) => {

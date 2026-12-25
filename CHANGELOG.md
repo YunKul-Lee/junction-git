@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Changed: the extension's internal name is now `junction-for-git` (was `junction`), because the old name is taken on the Marketplace. If you installed a `.vsix` from GitHub Releases, uninstall it before installing this version, or both will run.
+- Added: screenshot, repository links and keywords for the Marketplace page.
+
 ## 0.4.0
 
 The first version on GitHub Releases. 0.3.0 was not released; its changes are listed here.

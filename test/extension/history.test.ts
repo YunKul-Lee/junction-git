@@ -25,7 +25,7 @@ suite('commit history inside a branch', function () {
     (await kids(await branch(name))).find((n) => n.contextValue === 'history')!;
 
   suiteSetup(async () => {
-    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction')!;
+    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction-for-git')!;
     tree = ((await ext.activate()) as { tree: Provider }).tree;
   });
 

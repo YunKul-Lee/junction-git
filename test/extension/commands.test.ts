@@ -36,7 +36,7 @@ suite('branch commands', function () {
   const kids = async (n?: unknown): Promise<AnyNode[]> => ((await tree.getChildren(n)) ?? []) as unknown as AnyNode[];
 
   suiteSetup(async () => {
-    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction')!;
+    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction-for-git')!;
     tree = ((await ext.activate()) as { tree: BranchTreeProvider }).tree;
     await until(() => tree.snapshot(vscode.Uri.file(workspace)));
   });

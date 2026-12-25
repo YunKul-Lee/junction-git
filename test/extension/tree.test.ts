@@ -45,7 +45,7 @@ suite('branch tree', function () {
   this.timeout(60000);
 
   suiteSetup(async () => {
-    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction')!;
+    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction-for-git')!;
     const api = (await ext.activate()) as { tree: BranchTreeProvider };
     tree = api.tree;
     await until(async () => (await kids()).length > 0);
@@ -146,7 +146,7 @@ suite('in-progress status node', function () {
   const git = (...args: string[]): string => execFileSync('git', args, { cwd: workspace, env, stdio: 'pipe' }).toString().trim();
 
   suiteSetup(async () => {
-    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction')!;
+    const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'junction-for-git')!;
     tree = ((await ext.activate()) as { tree: BranchTreeProvider }).tree;
     await until(() => tree.snapshot(vscode.Uri.file(workspace)));
   });
