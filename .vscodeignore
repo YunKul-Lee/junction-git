@@ -15,3 +15,5 @@ tsconfig*.json
 package-lock.json
 .gitignore
 .idea/**
+# Source of icon.png.
+media/icon.svg

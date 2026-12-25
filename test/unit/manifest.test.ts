@@ -98,3 +98,13 @@ describe('docs', () => {
     expect(changelog).toContain(`## ${pkg.version}`);
   });
 });
+
+describe('package.json icon', () => {
+  it('is a square PNG of at least 128 pixels, as the Marketplace requires', () => {
+    const png = readFileSync(join(__dirname, '../..', pkg.icon));
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    expect(width).toBe(height);
+    expect(width).toBeGreaterThanOrEqual(128);
+  });
+});

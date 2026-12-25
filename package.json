@@ -3,6 +3,7 @@
   "displayName": "Junction for Git",
   "description": "Branch sidebar for Git: browse, switch and manage branches and pull requests.",
   "version": "0.3.0",
+  "icon": "media/icon.png",
   "publisher": "TODO-publisher",
   "license": "MIT",
   "engines": {
