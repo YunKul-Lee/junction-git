@@ -29,7 +29,7 @@
   "junction.cmd.continueOperation": "계속",
   "junction.cmd.abortOperation": "중단",
   "junction.cmd.openConflicts": "충돌 열기",
-  "junction.config.baseBranch": "다른 브랜치를 비교할 기준 브랜치입니다. 비워 두면 develop, main, master 순으로 찾습니다.",
+  "junction.config.baseBranch": "다른 브랜치를 비교할 기준 브랜치입니다. 비워 두면 develop, main, master 순으로 찾고, 모두 없으면 원격의 default 브랜치를 씁니다.",
   "junction.config.branchSort": "트리에서 브랜치를 정렬하는 순서입니다.",
   "junction.config.groupByFolder": "브랜치 이름의 접두사(feature/...)별로 폴더로 묶습니다.",
   "junction.config.commitLimit": "'더 보기' 전에 브랜치 아래에 표시할 커밋 수입니다.",

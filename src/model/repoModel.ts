@@ -1,4 +1,4 @@
-import { aheadOf, listBranches, listTags, mergedInto, recentCheckouts, repoState } from '../git/queries';
+import { aheadOf, listBranches, listTags, mergedInto, recentCheckouts, remoteDefaultBranch, repoState } from '../git/queries';
 import { BaseBranch, BranchRef, Git, RepoState, TagRef } from '../git/types';
 import { resolveBaseBranch } from './base';
 
@@ -36,7 +36,12 @@ export async function loadSnapshot(
   const remotes = remoteOut.split('\n').filter(Boolean);
   const tags = await listTags(git, state.detached);
   aborted();
-  const base = resolveBaseBranch(cfg.baseBranch, branches);
+  let base = resolveBaseBranch(cfg.baseBranch, branches);
+  if (!base && !cfg.baseBranch.trim()) {
+    const fallback = await remoteDefaultBranch(git, remotes);
+    aborted();
+    base = fallback ? resolveBaseBranch(fallback, branches) : undefined;
+  }
 
   let aheadOfBase = new Map<string, number>();
   let merged = new Set<string>();

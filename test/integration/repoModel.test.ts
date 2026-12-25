@@ -72,4 +72,41 @@ describe('loadSnapshot', () => {
     expect(snap.branches.length).toBeGreaterThanOrEqual(300);
     expect(ms).toBeLessThan(2000);
   });
+
+  describe('base branch without develop, main or master', () => {
+    const base = async (baseBranch = ''): Promise<string | undefined> =>
+      (await loadSnapshot(repo.git, { baseBranch })).base?.compareRef;
+
+    it('is the default branch of the remote', async () => {
+      repo = await makeRepo({ initialBranch: 'trunk' });
+      await repo.sh('remote', 'set-head', 'origin', 'trunk');
+      await repo.sh('switch', '-c', 'feature/x');
+      await repo.commit('work');
+      const snap = await loadSnapshot(repo.git, { baseBranch: '' });
+      expect(snap.base).toEqual({ name: 'trunk', compareRef: 'origin/trunk', local: 'trunk', remoteRef: 'origin/trunk' });
+      expect(snap.aheadOfBase.get('feature/x')).toBe(1);
+    });
+
+    it('may have a slash in its name, on a remote not called origin', async () => {
+      repo = await makeRepo({ initialBranch: 'release/next', remoteName: 'company' });
+      await repo.sh('remote', 'set-head', 'company', 'release/next');
+      expect(await base()).toBe('company/release/next');
+    });
+
+    it('is unknown when the remote has not told its default, or it is gone', async () => {
+      repo = await makeRepo({ initialBranch: 'trunk' });
+      await repo.sh('remote', 'set-head', 'origin', '--delete');
+      expect(await base()).toBeUndefined();
+      await repo.sh('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/gone');
+      expect(await base()).toBeUndefined();
+    });
+
+    it('does not replace a well-known name or the setting', async () => {
+      repo = await makeRepo({ initialBranch: 'trunk' });
+      await repo.sh('remote', 'set-head', 'origin', 'trunk');
+      expect(await base('no-such-branch')).toBeUndefined();
+      await repo.sh('branch', 'develop');
+      expect(await base()).toBe('develop');
+    });
+  });
 });

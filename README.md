@@ -32,7 +32,7 @@ A branch sidebar for Git in VS Code. Browse local and remote branches, switch be
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `junction.baseBranch` | `""` | Base branch that others are compared against. Empty detects `develop`, `main` or `master`. |
+| `junction.baseBranch` | `""` | Base branch that others are compared against. Empty detects `develop`, `main` or `master`, else the remote's default branch. |
 | `junction.branchSort` | `"recent"` | Sort order in the tree: `recent` or `name`. |
 | `junction.groupByFolder` | `true` | Group branches into folders by name prefix. |
 | `junction.commitLimit` | `10` | Commits shown under a branch before "Load more". |

@@ -21,6 +21,25 @@ export async function listBranches(git: Git): Promise<BranchRef[]> {
   return parseRefs(out, remotes);
 }
 
+/** The default branch a remote declares (`<remote>/HEAD`), without the remote's name; origin is asked first. */
+export async function remoteDefaultBranch(git: Git, remotes: string[]): Promise<string | undefined> {
+  for (const remote of [...remotes].sort((a, b) => Number(b === 'origin') - Number(a === 'origin'))) {
+    const prefix = `refs/remotes/${remote}/`;
+    try {
+      const target = (await git.run(['symbolic-ref', '-q', `${prefix}HEAD`])).trim();
+      if (target.startsWith(prefix)) {
+        return target.slice(prefix.length);
+      }
+    } catch (e) {
+      // Exit 1: the remote has no HEAD here, e.g. after `git remote add` instead of a clone.
+      if (!(e instanceof GitError && e.exitCode === 1)) {
+        throw e;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Tags that point to a commit, newest first; tags made at the same time by version, highest first. */
 export async function listTags(git: Git, detached: boolean): Promise<TagRef[]> {
   const [out, head] = await Promise.all([

@@ -29,7 +29,7 @@
   "junction.cmd.continueOperation": "Continue",
   "junction.cmd.abortOperation": "Abort",
   "junction.cmd.openConflicts": "Open Conflicts",
-  "junction.config.baseBranch": "Base branch that other branches are compared against. Empty detects develop, main or master.",
+  "junction.config.baseBranch": "Base branch that others are compared against. Leave empty to detect develop, main or master, else the remote's default branch.",
   "junction.config.branchSort": "Sort order of branches in the tree.",
   "junction.config.groupByFolder": "Group branches into folders by their name prefix (feature/...).",
   "junction.config.commitLimit": "Number of commits shown under a branch before 'Load more'.",
