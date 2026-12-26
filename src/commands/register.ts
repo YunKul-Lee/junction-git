@@ -210,8 +210,8 @@ export function registerCommands(ctx: vscode.ExtensionContext, deps: CommandDeps
       return flows.checkoutFlow(c, b);
     });
   });
-  reg('junction.openInNewWindow', branchFlow({ key: 'Opening folder…' }, openInNewWindowFlow));
-  reg('junction.removeWorktree', branchFlow({ key: 'Deleting folder…' }, removeWorktreeFlow));
+  reg('junction.openInNewWindow', branchFlow({ key: 'Opening worktree…' }, openInNewWindowFlow));
+  reg('junction.removeWorktree', branchFlow({ key: 'Deleting worktree…' }, removeWorktreeFlow));
   const newBranch = branchFlow({ key: 'Creating branch…' }, flows.newBranchFlow);
   const newBranchFromTag = tagFlow({ key: 'Creating branch…' }, flows.newBranchFromTagFlow);
   reg('junction.newBranch', (node: BranchNode | TagNode) => (node instanceof TagNode ? newBranchFromTag(node) : newBranch(node)));

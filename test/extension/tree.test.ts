@@ -143,15 +143,15 @@ suite('branch tree', function () {
     git('worktree', 'add', '-b', 'side', dir, 'develop');
     try {
       await vscode.commands.executeCommand('junction.refresh');
-      const n = await node('other folder');
+      const n = await node('other worktree');
       assert.strictEqual(n.contextValue, 'branch-local-worktree');
       assert.strictEqual((n.iconPath as vscode.ThemeIcon).id, 'multiple-windows');
       assert.ok((n.tooltip as vscode.MarkdownString).value.includes('side'));
-      assert.ok((n.tooltip as vscode.MarkdownString).value.includes('Folder:'));
+      assert.ok((n.tooltip as vscode.MarkdownString).value.includes('Worktree:'));
 
       fs.rmSync(dir, { recursive: true });
       await vscode.commands.executeCommand('junction.refresh');
-      await node('folder missing');
+      await node('worktree folder missing');
       await vscode.commands.executeCommand('junction.removeWorktree', n);
       await until(async () => (await kids(await local())).find((k) => label(k) === 'side')?.contextValue === 'branch-local');
     } finally {

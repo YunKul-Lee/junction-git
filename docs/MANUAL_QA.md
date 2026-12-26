@@ -15,6 +15,6 @@
 - [ ] Check out a tag: the dialog recommends a new branch, and after **Check Out Tag** the tag is shown as current.
 - [ ] Expand **Commit History** in a branch, then commit and push: the orange arrow on the new commit appears and disappears.
 - [ ] With `"locale": "ko"` (Configure Display Language), the sidebar, notifications, Command Palette titles and settings descriptions appear in Korean.
-- [ ] With uncommitted changes, run **Open in New Window** on another branch: a new window opens on that branch and the changes stay in the first window. Run it again while that window is open and note whether VS Code focuses it or opens another.
-- [ ] In the new window, confirm the first window's branch is marked **other folder** and has no **Delete Folder…**.
-- [ ] Put an ignored file in the new folder, close its window and run **Delete Folder…**: the dialog names the folder and warns about ignored files, the folder is gone and the branch is still there.
+- [ ] With uncommitted changes, run **Open as Worktree in New Window** on another branch: a new window opens on that branch and the changes stay in the first window. Run it again while that window is open and note whether VS Code focuses it or opens another.
+- [ ] In the new window, confirm the first window's branch is marked **other worktree** and has no **Delete Worktree…**.
+- [ ] Put an ignored file in the new worktree, close its window and run **Delete Worktree…**: the dialog names the worktree and warns about ignored files, the folder is gone and the branch is still there.

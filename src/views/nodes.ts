@@ -119,7 +119,7 @@ export class BranchNode extends vscode.TreeItem {
       this.description = [vscode.l10n.t('current'), description, warning].filter(Boolean).join(' · ');
     } else {
       this.iconPath = new vscode.ThemeIcon(elsewhere ? 'multiple-windows' : merged ? 'check' : 'git-branch');
-      const place = !elsewhere ? '' : elsewhere.missing ? vscode.l10n.t('folder missing') : vscode.l10n.t('other folder');
+      const place = !elsewhere ? '' : elsewhere.missing ? vscode.l10n.t('worktree folder missing') : vscode.l10n.t('other worktree');
       this.description = [description, place].filter(Boolean).join(' · ');
     }
     this.tooltip = tooltipFor(branch, elsewhere);
@@ -139,7 +139,7 @@ function tooltipFor(b: BranchRef, elsewhere?: Worktree): vscode.MarkdownString {
   md.appendText(`${b.subject} (${relativeTime(b.committerTime)})`);
   if (elsewhere) {
     md.appendMarkdown('\n\n');
-    md.appendText(vscode.l10n.t('Folder: {0}', elsewhere.path));
+    md.appendText(vscode.l10n.t('Worktree: {0}', elsewhere.path));
   }
   if (b.upstream) {
     md.appendMarkdown('\n\n');

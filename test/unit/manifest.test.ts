@@ -79,7 +79,7 @@ describe('package.json worktree menu', () => {
     expect(on('branch-local-head')).not.toContain(OPEN);
   });
 
-  it('adds only Delete Folder to a branch in another folder', () => {
+  it('adds only Delete Worktree to a branch in another folder', () => {
     for (const v of ['branch-local', 'branch-local-merged']) {
       expect(on(v)).not.toContain(REMOVE);
       expect(on(`${v}-worktree`)).toContain(REMOVE);
@@ -118,8 +118,8 @@ describe('docs', () => {
     expect(readme).toContain('Update from Base Branch');
   });
 
-  it('documents Open in New Window', () => {
-    expect(readme).toContain('Open in New Window');
+  it('documents Open as Worktree in New Window', () => {
+    expect(readme).toContain('Open as Worktree in New Window');
   });
 
   it('does not promise per-server menu hiding', () => {

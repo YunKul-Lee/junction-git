@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Added: **Open in New Window** opens a branch in its own folder and window without touching your current changes. Branches open in another folder are marked in the tree, and **Delete Folder…** removes the folder while keeping the branch.
-- Changed: switching to, deleting or pulling a branch that is open in another folder now explains what to do instead of showing git's error. Cleaning up merged branches skips it, and syncing still fetches.
+- Added: **Open as Worktree in New Window** opens a branch in its own git worktree and window without touching your current changes. Branches open in another worktree are marked in the tree, and **Delete Worktree…** removes the worktree while keeping the branch.
+- Changed: switching to, deleting or pulling a branch that is open in another worktree now explains what to do instead of showing git's error. Cleaning up merged branches skips it, and syncing still fetches.
 
 ## 0.4.1
 

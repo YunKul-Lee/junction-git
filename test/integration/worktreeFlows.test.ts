@@ -10,7 +10,7 @@ import { openElsewhere } from '../../src/model/worktrees';
 import { FakeUi } from '../helpers/fakeUi';
 import { makeRepo, TestRepo } from '../helpers/repo';
 
-const GONE = 'The folder for {0} no longer exists. Use Delete Folder to clear its record first.';
+const GONE = 'The worktree folder for {0} no longer exists. Use Delete Worktree to clear its record first.';
 
 describe('worktree flows', () => {
   let repo: TestRepo;
@@ -167,9 +167,9 @@ describe('worktree flows', () => {
       await fs.writeFile(path.join(dir(), '.env'), 'secret');
       expect(await remove('feature/x')).toBe('done');
       const [confirm] = ui.of('confirm');
-      expect(confirm.msg).toEqual({ key: 'Delete the folder {0}?', args: [dir()] });
+      expect(confirm.msg).toEqual({ key: 'Delete the worktree {0}?', args: [dir()] });
       expect(confirm.opts?.modal).toBe(true);
-      expect(confirm.opts?.detail?.key).toContain('Files ignored by git, such as .env and node_modules, are deleted too');
+      expect(confirm.opts?.detail?.key).toContain('including files ignored by git such as .env and node_modules');
       expect(await exists(dir())).toBe(false);
       expect(await repo.sh('branch', '--list', 'feature/x')).toContain('feature/x');
     });
@@ -183,7 +183,7 @@ describe('worktree flows', () => {
     it.each(['README.md', 'new.txt'])('keeps a folder with changes in %s', async (file) => {
       await fs.writeFile(path.join(dir(), file), 'work\n');
       expect(await remove('feature/x')).toBe('failed');
-      expect(errors()).toEqual(['The folder for {0} has uncommitted changes, so it was kept.']);
+      expect(errors()).toEqual(['The worktree for {0} has uncommitted changes, so it was kept.']);
       expect(await fs.readFile(path.join(dir(), file), 'utf8')).toBe('work\n');
     });
 
@@ -191,7 +191,7 @@ describe('worktree flows', () => {
       await repo.sh('config', 'status.showUntrackedFiles', 'no');
       await fs.writeFile(path.join(dir(), 'new.txt'), 'work\n');
       expect(await remove('feature/x')).toBe('failed');
-      expect(errors()).toEqual(['The folder for {0} has uncommitted changes, so it was kept.']);
+      expect(errors()).toEqual(['The worktree for {0} has uncommitted changes, so it was kept.']);
       expect(await fs.readFile(path.join(dir(), 'new.txt'), 'utf8')).toBe('work\n');
     });
 
@@ -219,7 +219,7 @@ describe('worktree flows', () => {
       expect(await open('feature/x')).toBe('done');
       expect(ui.openedFolders).toEqual([dir()]);
       expect(await remove('feature/x')).toBe('failed');
-      expect(errors()).toEqual(['The folder for {0} has a rebase or bisect in progress, so it was kept.']);
+      expect(errors()).toEqual(['The worktree for {0} has a rebase or bisect in progress, so it was kept.']);
       expect(ui.of('confirm')).toEqual([]);
       expect(await exists(dir())).toBe(true);
     });
@@ -227,7 +227,7 @@ describe('worktree flows', () => {
     it('keeps a locked folder', async () => {
       await repo.sh('worktree', 'lock', dir());
       expect(await remove('feature/x')).toBe('failed');
-      expect(errors()).toEqual(['Could not delete the folder for {0}.']);
+      expect(errors()).toEqual(['Could not delete the worktree for {0}.']);
       expect(await exists(dir())).toBe(true);
     });
 
@@ -240,7 +240,7 @@ describe('worktree flows', () => {
 
     it('never removes the main folder', async () => {
       expect(await remove('develop', createGit('git', dir()))).toBe('failed');
-      expect(errors()).toEqual(['{0} has no folder that can be deleted.']);
+      expect(errors()).toEqual(['{0} has no worktree that can be deleted.']);
       expect(ui.of('confirm')).toEqual([]);
       expect(await exists(repo.dir)).toBe(true);
     });

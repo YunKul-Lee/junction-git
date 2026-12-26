@@ -41,7 +41,7 @@ export async function openInNewWindowFlow(c: FlowCtx, b: BranchRef): Promise<Flo
 }
 
 export function reportMissing(c: FlowCtx, branch: string): FlowResult {
-  c.ui.error({ key: 'The folder for {0} no longer exists. Use Delete Folder to clear its record first.', args: [branch] });
+  c.ui.error({ key: 'The worktree folder for {0} no longer exists. Use Delete Worktree to clear its record first.', args: [branch] });
   return 'failed';
 }
 
@@ -64,7 +64,7 @@ export async function offerExisting(c: FlowCtx, branch: string, w: Worktree): Pr
   if (w.missing) {
     return reportMissing(c, branch);
   }
-  const choice = await c.ui.confirm({ key: '{0} is open in another folder.', args: [branch] }, [{ key: 'Open in New Window' }]);
+  const choice = await c.ui.confirm({ key: '{0} is open in another worktree.', args: [branch] }, [{ key: 'Open Worktree in New Window' }]);
   return choice === undefined ? 'cancelled' : openExisting(c, branch, w);
 }
 
@@ -73,18 +73,18 @@ export async function removeWorktreeFlow(c: FlowCtx, b: BranchRef): Promise<Flow
   const { git, ui, snap } = c;
   const w = openElsewhere(snap, b.name);
   if (!w || w.isMain) {
-    ui.error({ key: '{0} has no folder that can be deleted.', args: [b.name] });
+    ui.error({ key: '{0} has no worktree that can be deleted.', args: [b.name] });
     return 'failed';
   }
   if (w.busy) {
-    ui.error({ key: 'The folder for {0} has a rebase or bisect in progress, so it was kept.', args: [b.name] });
+    ui.error({ key: 'The worktree for {0} has a rebase or bisect in progress, so it was kept.', args: [b.name] });
     return 'failed';
   }
   if (!w.missing) {
-    const choice = await ui.confirm({ key: 'Delete the folder {0}?', args: [w.path] }, [{ key: 'Delete Folder' }], {
+    const choice = await ui.confirm({ key: 'Delete the worktree {0}?', args: [w.path] }, [{ key: 'Delete Worktree' }], {
       modal: true,
       detail: {
-        key: 'Files ignored by git, such as .env and node_modules, are deleted too and cannot be recovered. The branch is kept. Close the window that has this folder open first.',
+        key: 'The worktree folder is deleted, including files ignored by git such as .env and node_modules. They cannot be recovered. The branch is kept. Close the window that has this worktree open first.',
       },
     });
     if (choice === undefined) {
@@ -101,9 +101,9 @@ export async function removeWorktreeFlow(c: FlowCtx, b: BranchRef): Promise<Flow
     return 'done';
   } catch (e) {
     if (e instanceof GitError && e.stderr.includes('modified or untracked files')) {
-      ui.error({ key: 'The folder for {0} has uncommitted changes, so it was kept.', args: [b.name] });
+      ui.error({ key: 'The worktree for {0} has uncommitted changes, so it was kept.', args: [b.name] });
     } else {
-      ui.error({ key: 'Could not delete the folder for {0}.', args: [b.name] }, e);
+      ui.error({ key: 'Could not delete the worktree for {0}.', args: [b.name] }, e);
     }
     return 'failed';
   }

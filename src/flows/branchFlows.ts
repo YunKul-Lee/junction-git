@@ -241,10 +241,10 @@ export async function deleteLocalFlow(c: FlowCtx, b: BranchRef): Promise<FlowRes
     const args = [b.name, elsewhere.path];
     ui.error(
       elsewhere.busy
-        ? { key: '{0} is in a rebase or bisect in another folder ({1}). Finish it there first.', args }
+        ? { key: '{0} is in a rebase or bisect in another worktree ({1}). Finish it there first.', args }
         : elsewhere.isMain
-        ? { key: '{0} is open in the main folder ({1}). Switch that folder to another branch first.', args }
-        : { key: '{0} is open in another folder ({1}). Delete that folder first.', args },
+        ? { key: '{0} is open in the main worktree ({1}). Switch it to another branch first.', args }
+        : { key: '{0} is open in another worktree ({1}). Delete that worktree first.', args },
     );
     return 'failed';
   }
@@ -306,7 +306,7 @@ export async function pullFlow(c: FlowCtx, b: BranchRef): Promise<FlowResult> {
     return reportMissing(c, b.name);
   }
   if (elsewhere) {
-    ui.info({ key: '{0} is open in another folder. Pull it in that window.', args: [b.name] });
+    ui.info({ key: '{0} is open in another worktree. Pull it in that window.', args: [b.name] });
     return 'failed';
   }
   try {
@@ -352,7 +352,7 @@ export async function syncFlow(c: FlowCtx): Promise<FlowResult> {
     } else if (openElsewhere(snap, base.local)) {
       // git refuses to move a branch under another folder's files.
       if ((await ops.countNotIn(git, `refs/remotes/${base.remoteRef}`, base.local)) > 0) {
-        ui.info({ key: 'Fetched. Local {0} was not updated because it is open in another folder.', args: [base.local] });
+        ui.info({ key: 'Fetched. Local {0} was not updated because it is open in another worktree.', args: [base.local] });
       }
     } else {
       const up = remoteOf(snap, base.remoteRef);

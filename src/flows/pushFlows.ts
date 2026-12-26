@@ -49,7 +49,7 @@ export async function pushFlow(c: PushCtx, b: BranchRef): Promise<MergeResult> {
       const mergeAction: Msg = b.isHead
         ? { key: 'Merge and Push' }
         : elsewhere
-          ? { key: 'Open in New Window' }
+          ? { key: 'Open Worktree in New Window' }
           : { key: 'Checkout and Merge' };
       const choice = await ui.confirm(
         { key: 'Push was rejected.' },

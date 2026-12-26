@@ -58,7 +58,7 @@ describe('existing flows with a branch open in another folder', () => {
     expect(await checkoutFlow(c, ref(c, name))).toBe('cancelled');
     expect(ui.openedFolders).toEqual([side]);
     expect(ui.of('confirm').map((x) => x.msg)).toEqual(
-      Array(2).fill({ key: '{0} is open in another folder.', args: ['feature/x'] }),
+      Array(2).fill({ key: '{0} is open in another worktree.', args: ['feature/x'] }),
     );
     expect(await head()).toBe('develop');
   });
@@ -67,7 +67,7 @@ describe('existing flows with a branch open in another folder', () => {
     const c = await ctx();
     expect(await deleteLocalFlow(c, ref(c, 'feature/x'))).toBe('failed');
     expect(ui.of('error').map((e) => e.msg)).toEqual([
-      { key: '{0} is open in another folder ({1}). Delete that folder first.', args: ['feature/x', side] },
+      { key: '{0} is open in another worktree ({1}). Delete that worktree first.', args: ['feature/x', side] },
     ]);
     expect(await repo.sh('branch', '--list', 'feature/x')).toContain('feature/x');
   });
@@ -77,14 +77,14 @@ describe('existing flows with a branch open in another folder', () => {
     expect(await deleteLocalFlow(c, ref(c, 'develop'))).toBe('failed');
     expect(ui.of('error').map((e) => e.msg)).toEqual([
       {
-        key: '{0} is open in the main folder ({1}). Switch that folder to another branch first.',
+        key: '{0} is open in the main worktree ({1}). Switch it to another branch first.',
         args: ['develop', await fs.realpath(repo.dir)],
       },
     ]);
   });
 
   it('delete explains a branch being rebased or bisected elsewhere', async () => {
-    const stopped = { key: '{0} is in a rebase or bisect in another folder ({1}). Finish it there first.', args: ['feature/x', side] };
+    const stopped = { key: '{0} is in a rebase or bisect in another worktree ({1}). Finish it there first.', args: ['feature/x', side] };
     await fs.writeFile(path.join(side, 'README.md'), 'side\n');
     await repo.sh('-C', side, 'commit', '-am', 'side');
     await repo.commit('main side', 'README.md', 'main\n');
@@ -141,7 +141,7 @@ describe('existing flows with a branch open in another folder', () => {
     let c = await ctx();
     expect(await pullFlow(c, ref(c, 'feature/x'))).toBe('failed');
     expect(ui.of('info').map((i) => i.msg)).toEqual([
-      { key: '{0} is open in another folder. Pull it in that window.', args: ['feature/x'] },
+      { key: '{0} is open in another worktree. Pull it in that window.', args: ['feature/x'] },
     ]);
     expect(ui.of('error')).toEqual([]);
     expect(await rev('feature/x')).toBe(before);
@@ -150,7 +150,7 @@ describe('existing flows with a branch open in another folder', () => {
     c = await ctx();
     expect(await pullFlow(c, ref(c, 'feature/x'))).toBe('failed');
     expect(ui.of('error').map((e) => e.msg.key)).toEqual([
-      'The folder for {0} no longer exists. Use Delete Folder to clear its record first.',
+      'The worktree folder for {0} no longer exists. Use Delete Worktree to clear its record first.',
     ]);
   });
 
@@ -161,7 +161,7 @@ describe('existing flows with a branch open in another folder', () => {
     expect(await rev('origin/develop')).toBe(sha);
     expect(await rev('develop')).toBe(before);
     expect(ui.of('info').map((i) => i.msg)).toEqual([
-      { key: 'Fetched. Local {0} was not updated because it is open in another folder.', args: ['develop'] },
+      { key: 'Fetched. Local {0} was not updated because it is open in another worktree.', args: ['develop'] },
     ]);
     expect(ui.of('error')).toEqual([]);
   });
@@ -185,7 +185,7 @@ describe('existing flows with a branch open in another folder', () => {
       const before = await rev('feature/x');
       const c = await ctx();
       expect(await pushFlow(c, ref(c, 'feature/x'))).toBe('done');
-      expect(ui.of('confirm')[0].actions?.[0]).toEqual({ key: 'Open in New Window' });
+      expect(ui.of('confirm')[0].actions?.[0]).toEqual({ key: 'Open Worktree in New Window' });
       expect(ui.openedFolders).toEqual([side]);
       expect(await head()).toBe('develop');
       expect(await rev('feature/x')).toBe(before);
