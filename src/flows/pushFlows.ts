@@ -1,10 +1,12 @@
 import * as ops from '../git/operations';
 import { isAncestor, repoState } from '../git/queries';
 import { BranchRef, GitError } from '../git/types';
+import { openElsewhere } from '../model/worktrees';
 import { FlowCtx, inProgress, isNonFastForward, remoteOf } from './branchFlows';
 import { continueFlow, MergeResult } from './mergeFlows';
 import { PendingPushStore } from './pendingPush';
 import type { Msg } from './ui';
+import { openExisting } from './worktreeFlows';
 
 export interface PushCtx extends FlowCtx {
   pending: PendingPushStore;
@@ -43,16 +45,23 @@ export async function pushFlow(c: PushCtx, b: BranchRef): Promise<MergeResult> {
     const remoteShort = `${remote}/${dest.replace(/^refs\/heads\//, '')}`;
     const lost = await ops.countNotIn(git, tip, b.name);
     if (lost > 0) {
+      const elsewhere = openElsewhere(snap, b.name);
+      const mergeAction: Msg = b.isHead
+        ? { key: 'Merge and Push' }
+        : elsewhere
+          ? { key: 'Open in New Window' }
+          : { key: 'Checkout and Merge' };
       const choice = await ui.confirm(
         { key: 'Push was rejected.' },
-        [b.isHead ? { key: 'Merge and Push' } : { key: 'Checkout and Merge' }, { key: 'Force Push (with lease)' }],
+        [mergeAction, { key: 'Force Push (with lease)' }],
         { modal: true, detail: { key: '{0} has {1} commits that are not in your branch.', args: [remoteShort, lost] } },
       );
       if (choice === undefined) {
         return 'cancelled';
       }
       if (choice === 0) {
-        return await mergeRemote(c, b, remoteShort, tip);
+        // git cannot check the branch out here; the merge has to happen in its own folder.
+        return elsewhere ? await openExisting(c, b.name, elsewhere) : await mergeRemote(c, b, remoteShort, tip);
       }
     }
     const detail: Msg =

@@ -2,7 +2,9 @@ import * as ops from '../git/operations';
 import { isAncestor, logRange } from '../git/queries';
 import { BranchRef, Git, GitError, TagRef } from '../git/types';
 import { RepoSnapshot } from '../model/repoModel';
+import { openElsewhere } from '../model/worktrees';
 import { Msg, Ui } from './ui';
+import { offerExisting, reportMissing } from './worktreeFlows';
 
 export type { FlowResult } from './ui';
 import type { FlowResult } from './ui';
@@ -84,6 +86,10 @@ async function validateWithGit(c: FlowCtx, name: string): Promise<boolean> {
 
 export async function checkoutFlow(c: FlowCtx, ref: BranchRef): Promise<FlowResult> {
   const { git, snap } = c;
+  const elsewhere = openElsewhere(snap, ref.shortName);
+  if (elsewhere) {
+    return offerExisting(c, ref.shortName, elsewhere);
+  }
   if (inProgress(c)) {
     return 'failed';
   }
@@ -230,6 +236,16 @@ export async function deleteLocalFlow(c: FlowCtx, b: BranchRef): Promise<FlowRes
     ui.error({ key: 'Cannot delete the current branch.' });
     return 'failed';
   }
+  const elsewhere = openElsewhere(snap, b.name);
+  if (elsewhere) {
+    const args = [b.name, elsewhere.path];
+    ui.error(
+      elsewhere.isMain
+        ? { key: '{0} is open in the main folder ({1}). Switch that folder to another branch first.', args }
+        : { key: '{0} is open in another folder ({1}). Delete that folder first.', args },
+    );
+    return 'failed';
+  }
   try {
     await ops.deleteLocal(git, b.name, false);
     return 'done';
@@ -283,6 +299,14 @@ export async function deleteRemoteFlow(c: FlowCtx, b: BranchRef): Promise<FlowRe
 
 export async function pullFlow(c: FlowCtx, b: BranchRef): Promise<FlowResult> {
   const { git, ui, snap } = c;
+  const elsewhere = openElsewhere(snap, b.name);
+  if (elsewhere?.missing) {
+    return reportMissing(c, b.name);
+  }
+  if (elsewhere) {
+    ui.info({ key: '{0} is open in another folder. Pull it in that window.', args: [b.name] });
+    return 'failed';
+  }
   try {
     if (b.isHead) {
       await ops.pull(git);
@@ -323,6 +347,11 @@ export async function syncFlow(c: FlowCtx): Promise<FlowResult> {
   try {
     if (snap.state.head === base.local) {
       await ops.mergeFfOnly(git, base.remoteRef);
+    } else if (openElsewhere(snap, base.local)) {
+      // git refuses to move a branch under another folder's files.
+      if ((await ops.countNotIn(git, `refs/remotes/${base.remoteRef}`, base.local)) > 0) {
+        ui.info({ key: 'Fetched. Local {0} was not updated because it is open in another folder.', args: [base.local] });
+      }
     } else {
       const up = remoteOf(snap, base.remoteRef);
       if (up) {
@@ -345,7 +374,9 @@ export async function cleanupMergedFlow(c: FlowCtx): Promise<FlowResult> {
   if (inProgress(c)) {
     return 'failed';
   }
-  const candidates = [...snap.merged].filter((n) => n !== snap.state.head && n !== snap.base?.local).sort();
+  const candidates = [...snap.merged]
+    .filter((n) => n !== snap.state.head && n !== snap.base?.local && !openElsewhere(snap, n))
+    .sort();
   if (candidates.length === 0) {
     ui.info({ key: 'No merged branches to clean up.' });
     return 'done';

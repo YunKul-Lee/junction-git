@@ -40,7 +40,7 @@ export async function openInNewWindowFlow(c: FlowCtx, b: BranchRef): Promise<Flo
   }
 }
 
-function reportMissing(c: FlowCtx, branch: string): FlowResult {
+export function reportMissing(c: FlowCtx, branch: string): FlowResult {
   c.ui.error({ key: 'The folder for {0} no longer exists. Use Delete Folder to clear its record first.', args: [branch] });
   return 'failed';
 }
