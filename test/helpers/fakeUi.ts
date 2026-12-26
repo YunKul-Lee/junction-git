@@ -13,6 +13,7 @@ export interface UiCall {
 export class FakeUi implements Ui {
   readonly calls: UiCall[] = [];
   readonly validationErrors: Msg[] = [];
+  readonly openedFolders: string[] = [];
   /** Callback of the latest `info` with actions; tests call it to simulate a click. */
   infoPick?: (index: number) => void;
   constructor(public answers: unknown[] = []) {}
@@ -60,6 +61,9 @@ export class FakeUi implements Ui {
   }
   error(msg: Msg, err?: unknown): void {
     this.calls.push({ method: 'error', msg, err });
+  }
+  async openFolder(path: string): Promise<void> {
+    this.openedFolders.push(path);
   }
   progress<T>(title: Msg, fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
     this.calls.push({ method: 'progress', msg: title });

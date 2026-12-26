@@ -15,6 +15,8 @@ export interface Ui {
   /** `onPick` is called with the index of the clicked action; it never blocks the caller. */
   info(msg: Msg, actions?: Msg[], onPick?: (index: number) => void): void;
   error(msg: Msg, err?: unknown): void;
+  /** Opens a folder in a new window. */
+  openFolder(path: string): Promise<void>;
   progress<T>(title: Msg, fn: (signal: AbortSignal) => Promise<T>): Promise<T>;
 }
 

@@ -72,6 +72,10 @@ export class VscodeUi implements Ui {
     void vscode.window.showErrorMessage(message);
   }
 
+  async openFolder(path: string): Promise<void> {
+    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(path), { forceNewWindow: true });
+  }
+
   progress<T>(title: Msg, fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
     return Promise.resolve(
       vscode.window.withProgress(

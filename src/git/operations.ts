@@ -22,6 +22,21 @@ export async function createBranch(git: Git, name: string, startPoint: string): 
   await git.run(['switch', '--no-track', '-c', name, startPoint]);
 }
 
+/** Checks out local `branch` in a new folder at `dir`; git refuses when another folder has it. */
+export async function addWorktree(git: Git, dir: string, branch: string): Promise<void> {
+  await git.run(['worktree', 'add', '--', dir, branch]);
+}
+
+/** Creates local `localName` tracking `remoteBranch` (e.g. 'origin/x') in a new folder at `dir`. */
+export async function addTrackingWorktree(git: Git, dir: string, remoteBranch: string, localName: string): Promise<void> {
+  await git.run(['worktree', 'add', '--track', '-b', localName, '--', dir, remoteBranch]);
+}
+
+/** Without --force git refuses to delete changed, untracked or locked work; ignored files are deleted silently. */
+export async function removeWorktree(git: Git, dir: string): Promise<void> {
+  await git.run(['worktree', 'remove', '--', dir]);
+}
+
 export async function renameBranch(git: Git, oldName: string, newName: string): Promise<void> {
   await git.run(['branch', '-m', '--', oldName, newName]);
 }
