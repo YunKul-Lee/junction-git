@@ -2,7 +2,7 @@
   "name": "junction-for-git",
   "displayName": "Junction for Git",
   "description": "Branch sidebar for Git: browse, switch and manage branches and pull requests.",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "icon": "media/icon.png",
   "publisher": "yunkul-lee",
   "license": "MIT",

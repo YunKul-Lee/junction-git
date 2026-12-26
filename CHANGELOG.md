@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- Added: **Open as Worktree in New Window** opens a branch in its own git worktree and window without touching your current changes. Branches open in another worktree are marked in the tree, and **Delete Worktree…** removes the worktree while keeping the branch.
-- Changed: switching to, deleting or pulling a branch that is open in another worktree now explains what to do instead of showing git's error. Cleaning up merged branches skips it, and syncing still fetches.
+- Added: **Open as Worktree in New Window** opens a branch in its own git worktree and window without touching your current changes. Branches open in another worktree are marked in the tree, and **Delete Worktree…** removes the worktree while keeping the branch. It refuses while there are uncommitted changes, but files ignored by git, such as `.env`, are deleted with it.
+- Changed: switching to, deleting or pulling a branch that is open in another worktree now explains what to do instead of showing git's error. Cleaning up merged branches skips it, syncing still fetches, and a rejected push offers to open its worktree instead of **Checkout and Merge**.
 
 ## 0.4.1
 

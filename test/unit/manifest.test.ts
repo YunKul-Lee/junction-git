@@ -127,7 +127,7 @@ describe('docs', () => {
   });
 
   it('matches the package version in the changelog', () => {
-    expect(pkg.version).toBe('0.4.1');
+    expect(pkg.version).toBe('0.5.0');
     expect(changelog).toContain(`## ${pkg.version}`);
   });
 });
