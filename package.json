@@ -113,6 +113,16 @@
         "category": "Junction"
       },
       {
+        "command": "junction.openInNewWindow",
+        "title": "%junction.cmd.openInNewWindow%",
+        "category": "Junction"
+      },
+      {
+        "command": "junction.removeWorktree",
+        "title": "%junction.cmd.removeWorktree%",
+        "category": "Junction"
+      },
+      {
         "command": "junction.newBranch",
         "title": "%junction.cmd.newBranch%",
         "category": "Junction"
@@ -290,7 +300,7 @@
         },
         {
           "command": "junction.compareWithCurrent",
-          "when": "view == junction.branches && viewItem =~ /^branch-(local|local-merged|remote)$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-(local(-merged)?(-worktree)?|remote)$/",
           "group": "1_compare"
         },
         {
@@ -310,37 +320,47 @@
         },
         {
           "command": "junction.checkout",
-          "when": "view == junction.branches && viewItem =~ /^branch-(local|local-merged)$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-local(-merged)?(-worktree)?$/",
           "group": "inline@1"
         },
         {
           "command": "junction.checkout",
-          "when": "view == junction.branches && viewItem =~ /^branch-(local|local-merged|remote)$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-(local(-merged)?(-worktree)?|remote)$/",
           "group": "0_switch@1"
         },
         {
           "command": "junction.newBranch",
-          "when": "view == junction.branches && viewItem =~ /^branch-(local(-head|-merged)?|remote)$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-(local(-head|(-merged)?(-worktree)?)|remote)$/",
           "group": "0_switch@2"
         },
         {
+          "command": "junction.openInNewWindow",
+          "when": "view == junction.branches && viewItem =~ /^branch-(local(-merged)?(-worktree)?|remote)$/",
+          "group": "0_switch@3"
+        },
+        {
+          "command": "junction.removeWorktree",
+          "when": "view == junction.branches && viewItem =~ /^branch-local(-merged)?-worktree$/",
+          "group": "3_manage@4"
+        },
+        {
           "command": "junction.push",
-          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|-merged)?$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|(-merged)?(-worktree)?)$/",
           "group": "2_sync@1"
         },
         {
           "command": "junction.pull",
-          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|-merged)?$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|(-merged)?(-worktree)?)$/",
           "group": "2_sync@2"
         },
         {
           "command": "junction.rename",
-          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|-merged)?$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|(-merged)?(-worktree)?)$/",
           "group": "3_manage@1"
         },
         {
           "command": "junction.delete",
-          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|-merged)?$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-local(-head|(-merged)?(-worktree)?)$/",
           "group": "3_manage@2"
         },
         {
@@ -350,27 +370,27 @@
         },
         {
           "command": "junction.createPr",
-          "when": "view == junction.branches && junction.hasPullRequest && viewItem =~ /^branch-local(-head|-merged)?$/",
+          "when": "view == junction.branches && junction.hasPullRequest && viewItem =~ /^branch-local(-head|(-merged)?(-worktree)?)$/",
           "group": "2_sync@3"
         },
         {
           "command": "junction.createPrPickTarget",
-          "when": "view == junction.branches && junction.hasPullRequest && viewItem =~ /^branch-local(-head|-merged)?$/",
+          "when": "view == junction.branches && junction.hasPullRequest && viewItem =~ /^branch-local(-head|(-merged)?(-worktree)?)$/",
           "group": "2_sync@4"
         },
         {
           "command": "junction.copyBranchName",
-          "when": "view == junction.branches && viewItem =~ /^branch-(local(-head|-merged)?|remote)$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-(local(-head|(-merged)?(-worktree)?)|remote)$/",
           "group": "9_copy@0"
         },
         {
           "command": "junction.mergeIntoCurrent",
-          "when": "view == junction.branches && viewItem =~ /^branch-(local|local-merged|remote)$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-(local(-merged)?(-worktree)?|remote)$/",
           "group": "1_merge@1"
         },
         {
           "command": "junction.rebaseCurrentOnto",
-          "when": "view == junction.branches && viewItem =~ /^branch-(local|local-merged|remote)$/",
+          "when": "view == junction.branches && viewItem =~ /^branch-(local(-merged)?(-worktree)?|remote)$/",
           "group": "1_merge@2"
         },
         {
@@ -390,6 +410,14 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "junction.openInNewWindow",
+          "when": "false"
+        },
+        {
+          "command": "junction.removeWorktree",
+          "when": "false"
+        },
         {
           "command": "junction.checkoutTag",
           "when": "false"

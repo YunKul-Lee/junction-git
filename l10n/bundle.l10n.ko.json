@@ -157,5 +157,10 @@
   "{0} is open in another folder ({1}). Delete that folder first.": "{0}은(는) 다른 폴더({1})에 열려 있습니다. 먼저 폴더를 지우세요.",
   "{0} is open in the main folder ({1}). Switch that folder to another branch first.": "{0}은(는) 원래 폴더({1})에 열려 있습니다. 먼저 그 폴더를 다른 브랜치로 전환하세요.",
   "{0} is open in another folder. Pull it in that window.": "{0}은(는) 다른 폴더에 열려 있습니다. 그 창에서 풀하세요.",
-  "Fetched. Local {0} was not updated because it is open in another folder.": "페치했습니다. 로컬 {0}은(는) 다른 폴더에 열려 있어 업데이트하지 않았습니다."
+  "Fetched. Local {0} was not updated because it is open in another folder.": "페치했습니다. 로컬 {0}은(는) 다른 폴더에 열려 있어 업데이트하지 않았습니다.",
+  "other folder": "다른 폴더",
+  "folder missing": "폴더 없음",
+  "Folder: {0}": "폴더: {0}",
+  "Opening folder…": "폴더 여는 중…",
+  "Deleting folder…": "폴더 지우는 중…"
 }

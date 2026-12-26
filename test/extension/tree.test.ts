@@ -131,6 +131,36 @@ suite('branch tree', function () {
     await until(async () => (await kids(await local())).some((n) => label(n) === 'x'), 3000);
   });
 
+  test('marks a branch open in another folder', async () => {
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(workspace, '..', 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' };
+    const git = (...args: string[]): unknown => execFileSync('git', args, { cwd: workspace, env, stdio: 'pipe' });
+    const dir = path.join(fs.realpathSync(path.join(workspace, '..')), 'side');
+    const node = (text: string): Promise<AnyNode> =>
+      until(async () => {
+        const n = (await kids(await local())).find((k) => label(k) === 'side');
+        return n && String(n.description).includes(text) ? n : undefined;
+      });
+    git('worktree', 'add', '-b', 'side', dir, 'develop');
+    try {
+      await vscode.commands.executeCommand('junction.refresh');
+      const n = await node('other folder');
+      assert.strictEqual(n.contextValue, 'branch-local-worktree');
+      assert.strictEqual((n.iconPath as vscode.ThemeIcon).id, 'multiple-windows');
+      assert.ok((n.tooltip as vscode.MarkdownString).value.includes('side'));
+      assert.ok((n.tooltip as vscode.MarkdownString).value.includes('Folder:'));
+
+      fs.rmSync(dir, { recursive: true });
+      await vscode.commands.executeCommand('junction.refresh');
+      await node('folder missing');
+      await vscode.commands.executeCommand('junction.removeWorktree', n);
+      await until(async () => (await kids(await local())).find((k) => label(k) === 'side')?.contextValue === 'branch-local');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+      git('worktree', 'prune');
+      git('branch', '-D', 'side');
+    }
+  });
+
   test('compare node is first at root', async () => {
     tree.showCompare(vscode.Uri.file(workspace), 'develop', 'feature/search');
     const root = await kids();

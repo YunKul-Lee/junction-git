@@ -10,6 +10,7 @@ import { ConflictCtx, conflictListFlow } from '../flows/conflictFlows';
 import { Notice } from '../flows/conflictWatch';
 import { finishMergeFlow, resumePendingPushFlow } from '../flows/pushFlows';
 import { FlowResult, Msg } from '../flows/ui';
+import { openInNewWindowFlow, removeWorktreeFlow } from '../flows/worktreeFlows';
 import { BranchRef, TagRef } from '../git/types';
 import { fetchAll } from '../git/operations';
 import { loadSnapshot } from '../model/repoModel';
@@ -209,6 +210,8 @@ export function registerCommands(ctx: vscode.ExtensionContext, deps: CommandDeps
       return flows.checkoutFlow(c, b);
     });
   });
+  reg('junction.openInNewWindow', branchFlow({ key: 'Opening folder…' }, openInNewWindowFlow));
+  reg('junction.removeWorktree', branchFlow({ key: 'Deleting folder…' }, removeWorktreeFlow));
   const newBranch = branchFlow({ key: 'Creating branch…' }, flows.newBranchFlow);
   const newBranchFromTag = tagFlow({ key: 'Creating branch…' }, flows.newBranchFromTagFlow);
   reg('junction.newBranch', (node: BranchNode | TagNode) => (node instanceof TagNode ? newBranchFromTag(node) : newBranch(node)));

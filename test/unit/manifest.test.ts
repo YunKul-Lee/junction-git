@@ -5,6 +5,15 @@ import { describe, expect, it } from 'vitest';
 const pkg = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8'));
 const text = readFileSync(join(__dirname, '../../package.json'), 'utf8');
 
+/** Commands in the context menu of a row with this context value. */
+const on = (viewItem: string): string[] =>
+  pkg.contributes.menus['view/item/context']
+    .filter((m: { when: string }) => {
+      const re = /viewItem =~ \/(.+)\/$/.exec(m.when);
+      return re ? new RegExp(re[1]).test(viewItem) : m.when.endsWith(`viewItem == ${viewItem}`);
+    })
+    .map((m: { command: string }) => m.command);
+
 describe('package.json pull request contributions', () => {
   it('declares junction.pullRequest.servers with every server type and an optional webUrl', () => {
     const prop = pkg.contributes.configuration.properties['junction.pullRequest.servers'];
@@ -45,14 +54,6 @@ describe('package.json update from base contributions', () => {
 });
 
 describe('package.json tag menu', () => {
-  const on = (viewItem: string): string[] =>
-    pkg.contributes.menus['view/item/context']
-      .filter((m: { when: string }) => {
-        const re = /viewItem =~ \/(.+)\/$/.exec(m.when);
-        return re ? new RegExp(re[1]).test(viewItem) : m.when.endsWith(`viewItem == ${viewItem}`);
-      })
-      .map((m: { command: string }) => m.command);
-
   it('offers only what leaves the tag as it is', () => {
     expect(on('tag').sort()).toEqual([
       'junction.checkoutTag', 'junction.compareWithCurrent', 'junction.copyTagName', 'junction.newBranch',
@@ -64,6 +65,34 @@ describe('package.json tag menu', () => {
       .filter((m: { when: string }) => m.when === 'false')
       .map((m: { command: string }) => m.command);
     expect(hidden).toEqual(expect.arrayContaining(['junction.checkoutTag', 'junction.copyTagName']));
+  });
+});
+
+describe('package.json worktree menu', () => {
+  const OPEN = 'junction.openInNewWindow';
+  const REMOVE = 'junction.removeWorktree';
+
+  it('opens every branch but the current one in a new window', () => {
+    for (const v of ['branch-local', 'branch-local-merged', 'branch-local-worktree', 'branch-local-merged-worktree', 'branch-remote']) {
+      expect(on(v)).toContain(OPEN);
+    }
+    expect(on('branch-local-head')).not.toContain(OPEN);
+  });
+
+  it('adds only Delete Folder to a branch in another folder', () => {
+    for (const v of ['branch-local', 'branch-local-merged']) {
+      expect(on(v)).not.toContain(REMOVE);
+      expect(on(`${v}-worktree`)).toContain(REMOVE);
+      expect(on(`${v}-worktree`).filter((c) => c !== REMOVE)).toEqual(on(v));
+    }
+    expect(on('branch-remote')).not.toContain(REMOVE);
+    expect(on('branch-local-head')).not.toContain(REMOVE);
+  });
+
+  it('hides the row commands from the palette', () => {
+    for (const command of [OPEN, REMOVE]) {
+      expect(pkg.contributes.menus.commandPalette).toContainEqual({ command, when: 'false' });
+    }
   });
 });
 
@@ -87,6 +116,10 @@ describe('docs', () => {
 
   it('documents Update from Base Branch', () => {
     expect(readme).toContain('Update from Base Branch');
+  });
+
+  it('documents Open in New Window', () => {
+    expect(readme).toContain('Open in New Window');
   });
 
   it('does not promise per-server menu hiding', () => {

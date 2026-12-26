@@ -8,6 +8,8 @@
   "junction.cmd.copyCommitMessage": "Copy Commit Message",
   "junction.cmd.checkout": "Switch to Branch",
   "junction.cmd.checkoutBranch": "Checkout Branch…",
+  "junction.cmd.openInNewWindow": "Open in New Window",
+  "junction.cmd.removeWorktree": "Delete Folder…",
   "junction.cmd.newBranch": "New Branch from Here",
   "junction.cmd.rename": "Rename Branch",
   "junction.cmd.delete": "Delete Branch",

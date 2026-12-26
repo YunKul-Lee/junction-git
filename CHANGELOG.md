@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: **Open in New Window** opens a branch in its own folder and window without touching your current changes. Branches open in another folder are marked in the tree, and **Delete Folder…** removes the folder while keeping the branch.
+- Changed: switching to, deleting or pulling a branch that is open in another folder now explains what to do instead of showing git's error. Cleaning up merged branches skips it, and syncing still fetches.
+
 ## 0.4.1
 
 - Changed: the extension's internal name is now `junction-for-git` (was `junction`), because the old name is taken on the Marketplace. If you installed a `.vsix` from GitHub Releases, uninstall it before installing this version, or both will run.

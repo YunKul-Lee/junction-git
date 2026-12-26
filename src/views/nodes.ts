@@ -1,9 +1,10 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { BranchRef, ChangeStatus, Commit, ConflictFile, FileChange, HistoryEntry, TagRef } from '../git/types';
+import { BranchRef, ChangeStatus, Commit, ConflictFile, FileChange, HistoryEntry, TagRef, Worktree } from '../git/types';
 import { headColor, headUri } from '../vscode/headDecoration';
 import { BranchBadges, describeBranch, TreeEntry } from '../model/tree';
 import { RepoSnapshot } from '../model/repoModel';
+import { openElsewhere } from '../model/worktrees';
 import { RepoHandle } from '../vscode/gitApi';
 
 const { Collapsed, Expanded, None } = vscode.TreeItemCollapsibleState;
@@ -101,6 +102,10 @@ export class BranchNode extends vscode.TreeItem {
     } else {
       this.contextValue = 'branch-local';
     }
+    const elsewhere = branch.kind === 'local' ? openElsewhere(snap, branch.name) : undefined;
+    if (elsewhere && !elsewhere.isMain) {
+      this.contextValue += '-worktree';
+    }
     const description = localizedDescription(branch, {
       aheadOfBase: snap.aheadOfBase.get(branch.name),
       merged,
@@ -113,10 +118,11 @@ export class BranchNode extends vscode.TreeItem {
       const warning = conflicts > 0 ? vscode.l10n.t('⚠ {0} may conflict', conflicts) : '';
       this.description = [vscode.l10n.t('current'), description, warning].filter(Boolean).join(' · ');
     } else {
-      this.iconPath = new vscode.ThemeIcon(this.contextValue === 'branch-local-merged' ? 'check' : 'git-branch');
-      this.description = description;
+      this.iconPath = new vscode.ThemeIcon(elsewhere ? 'multiple-windows' : merged ? 'check' : 'git-branch');
+      const place = !elsewhere ? '' : elsewhere.missing ? vscode.l10n.t('folder missing') : vscode.l10n.t('other folder');
+      this.description = [description, place].filter(Boolean).join(' · ');
     }
-    this.tooltip = tooltipFor(branch);
+    this.tooltip = tooltipFor(branch, elsewhere);
   }
 }
 
@@ -127,10 +133,14 @@ export function localizedDescription(b: BranchRef, badges: BranchBadges): string
     .replace('(remote deleted)', vscode.l10n.t('(remote deleted)'));
 }
 
-function tooltipFor(b: BranchRef): vscode.MarkdownString {
+function tooltipFor(b: BranchRef, elsewhere?: Worktree): vscode.MarkdownString {
   const md = new vscode.MarkdownString(undefined, true);
   md.appendMarkdown(`**${escapeMd(b.name)}**\n\n`);
   md.appendText(`${b.subject} (${relativeTime(b.committerTime)})`);
+  if (elsewhere) {
+    md.appendMarkdown('\n\n');
+    md.appendText(vscode.l10n.t('Folder: {0}', elsewhere.path));
+  }
   if (b.upstream) {
     md.appendMarkdown('\n\n');
     md.appendText(vscode.l10n.t('Upstream: {0}', b.upstream));

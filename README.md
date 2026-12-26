@@ -10,6 +10,7 @@ A branch sidebar for Git in VS Code. Browse local and remote branches, switch be
 - **Current branch at a glance**: the checked-out branch has a green check icon, a green name and the word "current".
 - **Change count** on the Junction icon in the Activity Bar: how many files are not committed yet, new files included (all open repositories together).
 - **Switch branches** from the tree or with **Junction: Checkout Branch…** in the Command Palette (local branches by recency, then remote branches by commit time).
+- **Open in New Window**: opens a branch in its own folder and window (a git worktree in `<repository>.worktrees`, beside the repository), so your current branch and uncommitted changes stay as they are. Branches open in another folder are marked in the tree. **Delete Folder…** removes the folder and keeps the branch; it refuses while there are uncommitted changes.
 - **Create, rename, delete, push, pull** branches from the context menu, with confirmation before anything destructive. Dirty working trees offer to stash.
 - **Merge and rebase** into the current branch, with Continue / Abort buttons and a hand-off to the Source Control conflict view.
 - **Update from Base Branch**: fetches the base branch (for example `origin/develop`) and merges its new commits into your current branch, after showing how many there are. It is in the context menu of the current branch, the view's `…` menu and the Command Palette. It never pushes and leaves your local base branch alone.
@@ -90,6 +91,8 @@ The conflict list also opens from **Open Conflicts** on the status node at the t
 - Squash merges are not detected as merged, because the original commits are not ancestors of the base branch. Such branches keep their normal badge. Likewise a branch with no commits of its own (its tip is on the base branch's main line, e.g. just created or fast-forward merged) is not shown as merged.
 - Junction runs git non-interactively, so git never prompts for a password. HTTPS remotes need a credential helper and SSH keys need a running agent (or no passphrase) for fetch, pull and push to work.
 - Git runs with `LC_ALL=C`, so git's own messages shown in errors and in the Junction output channel are in English.
+- A folder made by **Open in New Window** has no git-ignored files, such as `node_modules` and `.env`. VS Code's `git.worktreeIncludeFiles` and `git.worktreeSymlinkFolders` settings are not applied. **Delete Folder…** also deletes ignored files in that folder.
+- Junction cannot tell whether a folder is open in another window. Close that window before you delete its folder.
 - Merge and Push never stashes for you: with uncommitted changes it stops and asks you to commit or stash first.
 - The conflict list opens files with VS Code's `git.openMergeEditor`; if that fails, or one side deleted the file, the file opens in the normal editor.
 - The PR link relies on VS Code passing the URL string through unchanged when opening it externally. If a proxy or custom link handler rewrites URLs, the prefilled branches may be lost.
@@ -103,6 +106,8 @@ Junction for Git은 VS Code 활동 표시줄에서 로컬/원격 브랜치를 �
 브랜치를 펼치면 맨 아래에 **커밋 이력**이 있고, 이것을 펼치면 그 브랜치의 전체 커밋이 나옵니다. 아직 푸시하지 않은 커밋은 주황색 화살표로 표시되고, 커밋을 펼치면 바뀐 파일을 볼 수 있습니다.
 
 트리 맨 아래의 **태그**에는 최신 태그부터 나옵니다. 태그를 펼치면 그 태그까지의 커밋이 나오고, 우클릭하면 체크아웃, 새 브랜치 만들기, 현재 브랜치와 비교, 이름 복사를 할 수 있습니다. 태그를 체크아웃한 상태에서 만든 커밋은 어느 브랜치에도 속하지 않으므로, 수정하려면 새 브랜치를 만드세요.
+
+브랜치를 우클릭해 **새 창에서 열기**를 고르면 저장소 옆 `<저장소 이름>.worktrees`에 폴더를 만들어 새 창으로 엽니다. 현재 브랜치와 커밋하지 않은 변경은 그대로 남습니다. 다른 폴더에 열린 브랜치는 트리에 **다른 폴더**로 표시되고, **폴더 지우기…**로 폴더만 지울 수 있습니다(브랜치는 남습니다). 새 폴더에는 `node_modules`나 `.env`처럼 git이 무시하는 파일이 없습니다. 폴더를 지우면 그 안의 무시된 파일도 함께 지워집니다.
 
 **기준 브랜치 가져오기**는 원격 기준 브랜치(예: `origin/develop`)를 페치한 뒤 새 커밋 수를 보여주고 현재 브랜치에 병합합니다. 현재 브랜치의 우클릭 메뉴, 뷰의 `…` 메뉴, 명령 팔레트에서 실행할 수 있으며, 푸시하지 않고 로컬 기준 브랜치도 바꾸지 않습니다.
 
