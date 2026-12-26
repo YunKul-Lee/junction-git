@@ -103,7 +103,7 @@ export class BranchNode extends vscode.TreeItem {
       this.contextValue = 'branch-local';
     }
     const elsewhere = branch.kind === 'local' ? openElsewhere(snap, branch.name) : undefined;
-    if (elsewhere && !elsewhere.isMain) {
+    if (elsewhere && !elsewhere.isMain && !elsewhere.busy) {
       this.contextValue += '-worktree';
     }
     const description = localizedDescription(branch, {

@@ -83,6 +83,36 @@ describe('existing flows with a branch open in another folder', () => {
     ]);
   });
 
+  it('delete explains a branch being rebased or bisected elsewhere', async () => {
+    const stopped = { key: '{0} is in a rebase or bisect in another folder ({1}). Finish it there first.', args: ['feature/x', side] };
+    await fs.writeFile(path.join(side, 'README.md'), 'side\n');
+    await repo.sh('-C', side, 'commit', '-am', 'side');
+    await repo.commit('main side', 'README.md', 'main\n');
+    await repo.sh('-C', side, 'rebase', 'develop').catch(() => undefined);
+    let c = await ctx();
+    expect(await deleteLocalFlow(c, ref(c, 'feature/x'))).toBe('failed');
+    await repo.sh('-C', side, 'rebase', '--abort');
+    await repo.sh('-C', side, 'bisect', 'start', 'HEAD', 'HEAD~1');
+    await repo.sh('-C', side, 'switch', '--detach');
+    c = await ctx();
+    expect(await deleteLocalFlow(c, ref(c, 'feature/x'))).toBe('failed');
+    expect(ui.of('error').map((e) => e.msg)).toEqual([stopped, stopped]);
+  });
+
+  it('a rebase in this window is not another folder', async () => {
+    await repo.sh('switch', '-c', 'mine');
+    await repo.commit('mine', 'README.md', 'mine\n');
+    await repo.sh('switch', 'develop');
+    await repo.commit('theirs', 'README.md', 'theirs\n');
+    await repo.sh('switch', 'mine');
+    await repo.sh('rebase', 'develop').catch(() => undefined);
+    const c = await ctx();
+    expect(c.snap.state.rebase).toBeDefined();
+    expect(await checkoutFlow(c, ref(c, 'mine'))).toBe('failed');
+    expect(ui.of('error').map((e) => e.msg.key)).toEqual(['A rebase or merge is in progress.']);
+    expect(ui.of('confirm')).toEqual([]);
+  });
+
   it('cleanup leaves out branches open elsewhere', async () => {
     // Only branches with commits of their own count as merged.
     const mergeInto = async (branch: string): Promise<void> => {

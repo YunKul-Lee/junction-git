@@ -53,6 +53,7 @@ export async function listTags(git: Git, detached: boolean): Promise<TagRef[]> {
 /** Every folder of this repository, the main one first. */
 export async function listWorktrees(git: Git): Promise<Worktree[]> {
   const listed = parseWorktrees(await git.run(['worktree', 'list', '--porcelain']));
+  const here = await realPath(git.root);
   return Promise.all(
     listed.map(async (w) => {
       let dir = path.resolve(w.path);
@@ -61,13 +62,37 @@ export async function listWorktrees(git: Git): Promise<Worktree[]> {
         const real = await git.run(['config', '--get', 'core.worktree']).catch(() => '');
         dir = path.resolve(dir, real.trim());
       }
-      const missing = await fs.access(dir).then(
-        () => false,
-        () => true,
-      );
-      return { ...w, path: dir, missing };
+      // Something may have recreated a deleted folder; without its .git file it is no worktree.
+      const missing = !(await exists(w.isMain ? dir : path.join(dir, '.git')));
+      const reserved =
+        w.branch === undefined && !missing && (await realPath(dir)) !== here ? await reservedBranch(git, dir) : undefined;
+      return { ...w, path: dir, branch: w.branch ?? reserved, missing, busy: reserved !== undefined };
     }),
   );
+}
+
+const exists = (p: string): Promise<boolean> =>
+  fs.access(p).then(
+    () => true,
+    () => false,
+  );
+
+const realPath = (p: string): Promise<string> => fs.realpath(p).catch(() => p);
+
+/** The branch a rebase or bisect in `dir` will return to. HEAD is detached meanwhile, but git keeps the branch in use. */
+async function reservedBranch(git: Git, dir: string): Promise<string | undefined> {
+  const gitDir = (await git.run(['-C', dir, 'rev-parse', '--absolute-git-dir']).catch(() => '')).trim();
+  if (!gitDir) {
+    return undefined;
+  }
+  for (const file of ['rebase-merge/head-name', 'rebase-apply/head-name', 'BISECT_START']) {
+    const name = (await fs.readFile(path.join(gitDir, file), 'utf8').catch(() => '')).trim().replace(/^refs\/heads\//, '');
+    // Started from a detached HEAD: rebase writes "detached HEAD", bisect a commit id.
+    if (name && name !== 'detached HEAD' && !/^[0-9a-f]{40,64}$/.test(name)) {
+      return name;
+    }
+  }
+  return undefined;
 }
 
 const FALLBACK_CONCURRENCY = 8;

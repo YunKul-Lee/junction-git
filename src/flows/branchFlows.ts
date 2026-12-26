@@ -240,7 +240,9 @@ export async function deleteLocalFlow(c: FlowCtx, b: BranchRef): Promise<FlowRes
   if (elsewhere) {
     const args = [b.name, elsewhere.path];
     ui.error(
-      elsewhere.isMain
+      elsewhere.busy
+        ? { key: '{0} is in a rebase or bisect in another folder ({1}). Finish it there first.', args }
+        : elsewhere.isMain
         ? { key: '{0} is open in the main folder ({1}). Switch that folder to another branch first.', args }
         : { key: '{0} is open in another folder ({1}). Delete that folder first.', args },
     );

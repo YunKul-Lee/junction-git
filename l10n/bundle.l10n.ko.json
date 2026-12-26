@@ -162,5 +162,7 @@
   "folder missing": "폴더 없음",
   "Folder: {0}": "폴더: {0}",
   "Opening folder…": "폴더 여는 중…",
-  "Deleting folder…": "폴더 지우는 중…"
+  "Deleting folder…": "폴더 지우는 중…",
+  "The folder for {0} has a rebase or bisect in progress, so it was kept.": "{0}의 폴더에서 리베이스나 bisect가 진행 중이라 지우지 않았습니다.",
+  "{0} is in a rebase or bisect in another folder ({1}). Finish it there first.": "{0}은(는) 다른 폴더({1})에서 리베이스나 bisect가 진행 중입니다. 먼저 그 폴더에서 끝내세요."
 }

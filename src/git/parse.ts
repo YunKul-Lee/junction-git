@@ -173,7 +173,7 @@ export function parseAheadBehind(out: string): Map<string, number> {
 }
 
 /** Parses `worktree list --porcelain`: blocks separated by blank lines, the main worktree first. */
-export function parseWorktrees(out: string): Omit<Worktree, 'missing'>[] {
+export function parseWorktrees(out: string): Omit<Worktree, 'missing' | 'busy'>[] {
   return out
     .split('\n\n')
     .filter((block) => block.startsWith('worktree '))

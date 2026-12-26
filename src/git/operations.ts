@@ -34,7 +34,13 @@ export async function addTrackingWorktree(git: Git, dir: string, remoteBranch: s
 
 /** Without --force git refuses to delete changed, untracked or locked work; ignored files are deleted silently. */
 export async function removeWorktree(git: Git, dir: string): Promise<void> {
-  await git.run(['worktree', 'remove', '--', dir]);
+  // The check for new files follows this setting; with `no` git would delete them without a word.
+  await git.run(['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', '--', dir]);
+}
+
+/** Forgets every folder that is gone or lost its `.git` file, except locked ones. Deletes no files. */
+export async function pruneWorktrees(git: Git): Promise<void> {
+  await git.run(['worktree', 'prune']);
 }
 
 export async function renameBranch(git: Git, oldName: string, newName: string): Promise<void> {

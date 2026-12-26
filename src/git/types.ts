@@ -55,8 +55,10 @@ export interface Worktree {
   branch?: string;
   /** The folder of the original repository, which git never removes. */
   isMain: boolean;
-  /** The folder is gone but git still keeps its record. */
+  /** The folder, or the `.git` file in it, is gone but git still keeps its record. */
   missing: boolean;
+  /** A rebase or bisect of `branch` is in progress there. */
+  busy: boolean;
 }
 
 export interface Commit {

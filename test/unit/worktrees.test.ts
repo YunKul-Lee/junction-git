@@ -18,8 +18,8 @@ describe('worktreePath', () => {
 });
 
 describe('openElsewhere', () => {
-  const main = { path: '/r', branch: 'develop', isMain: true, missing: false };
-  const other = { path: '/w', branch: 'feature/x', isMain: false, missing: false };
+  const main = { path: '/r', branch: 'develop', isMain: true, missing: false, busy: false };
+  const other = { path: '/w', branch: 'feature/x', isMain: false, missing: false, busy: false };
   const snap = {
     worktrees: [main, other],
     state: { head: 'develop', detached: false, dirty: false, merging: false },

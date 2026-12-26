@@ -21,9 +21,9 @@ describe('worktree list', () => {
     const real = await fs.realpath(dir);
     const entry = async (): Promise<unknown> =>
       (await loadSnapshot(repo.git, { baseBranch: '' })).worktrees.find((w) => w.branch === 'feature/x');
-    expect(await entry()).toEqual({ path: real, branch: 'feature/x', isMain: false, missing: false });
+    expect(await entry()).toEqual({ path: real, branch: 'feature/x', isMain: false, missing: false, busy: false });
     await fs.rm(dir, { recursive: true });
-    expect(await entry()).toEqual({ path: real, branch: 'feature/x', isMain: false, missing: true });
+    expect(await entry()).toEqual({ path: real, branch: 'feature/x', isMain: false, missing: true, busy: false });
   });
 
   it('resolves the main folder of a submodule', async () => {
@@ -33,7 +33,7 @@ describe('worktree list', () => {
     await createGit('git', sub).run(['worktree', 'add', '-b', 'x', linked]);
     for (const root of [sub, linked]) {
       const [main] = await listWorktrees(createGit('git', root));
-      expect(main).toEqual({ path: await fs.realpath(sub), branch: 'develop', isMain: true, missing: false });
+      expect(main).toEqual({ path: await fs.realpath(sub), branch: 'develop', isMain: true, missing: false, busy: false });
     }
   });
 });

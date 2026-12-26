@@ -76,6 +76,10 @@ export async function removeWorktreeFlow(c: FlowCtx, b: BranchRef): Promise<Flow
     ui.error({ key: '{0} has no folder that can be deleted.', args: [b.name] });
     return 'failed';
   }
+  if (w.busy) {
+    ui.error({ key: 'The folder for {0} has a rebase or bisect in progress, so it was kept.', args: [b.name] });
+    return 'failed';
+  }
   if (!w.missing) {
     const choice = await ui.confirm({ key: 'Delete the folder {0}?', args: [w.path] }, [{ key: 'Delete Folder' }], {
       modal: true,
@@ -88,7 +92,12 @@ export async function removeWorktreeFlow(c: FlowCtx, b: BranchRef): Promise<Flow
     }
   }
   try {
-    await ops.removeWorktree(git, w.path);
+    if (w.missing && existsSync(w.path)) {
+      // git refuses to remove a folder without its .git file, so clear the record and leave the files.
+      await ops.pruneWorktrees(git);
+    } else {
+      await ops.removeWorktree(git, w.path);
+    }
     return 'done';
   } catch (e) {
     if (e instanceof GitError && e.stderr.includes('modified or untracked files')) {

@@ -187,6 +187,43 @@ describe('worktree flows', () => {
       expect(await fs.readFile(path.join(dir(), file), 'utf8')).toBe('work\n');
     });
 
+    it('keeps new files when git is set to hide them', async () => {
+      await repo.sh('config', 'status.showUntrackedFiles', 'no');
+      await fs.writeFile(path.join(dir(), 'new.txt'), 'work\n');
+      expect(await remove('feature/x')).toBe('failed');
+      expect(errors()).toEqual(['The folder for {0} has uncommitted changes, so it was kept.']);
+      expect(await fs.readFile(path.join(dir(), 'new.txt'), 'utf8')).toBe('work\n');
+    });
+
+    it('treats a recreated folder without .git as missing and keeps its files', async () => {
+      const file = path.join(dir(), 'dist', 'out.js');
+      await fs.rm(dir(), { recursive: true });
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, 'built');
+      expect(await open('feature/x')).toBe('failed');
+      expect(errors()).toEqual([GONE]);
+      expect(ui.openedFolders).toEqual([]);
+      expect(await remove('feature/x')).toBe('done');
+      expect(ui.of('confirm')).toEqual([]);
+      expect(await count()).toBe(1);
+      expect(await fs.readFile(file, 'utf8')).toBe('built');
+    });
+
+    it('opens but never deletes a folder with a paused rebase', async () => {
+      await repo.sh('-C', dir(), 'commit', '--allow-empty', '-m', 'one');
+      // Stops with a clean tree, so git itself would delete the folder.
+      await repo.git.run(['-C', dir(), 'rebase', '-i', '--keep-empty', 'HEAD~1'], {
+        env: { GIT_SEQUENCE_EDITOR: "sh -c 'echo break >> \"$1\"' --" },
+      });
+      expect(await rev(dir(), '--abbrev-ref', 'HEAD')).toBe('HEAD');
+      expect(await open('feature/x')).toBe('done');
+      expect(ui.openedFolders).toEqual([dir()]);
+      expect(await remove('feature/x')).toBe('failed');
+      expect(errors()).toEqual(['The folder for {0} has a rebase or bisect in progress, so it was kept.']);
+      expect(ui.of('confirm')).toEqual([]);
+      expect(await exists(dir())).toBe(true);
+    });
+
     it('keeps a locked folder', async () => {
       await repo.sh('worktree', 'lock', dir());
       expect(await remove('feature/x')).toBe('failed');
