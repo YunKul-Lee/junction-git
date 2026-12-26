@@ -1,5 +1,5 @@
-import { aheadOf, listBranches, listTags, mergedInto, recentCheckouts, remoteDefaultBranch, repoState } from '../git/queries';
-import { BaseBranch, BranchRef, Git, RepoState, TagRef } from '../git/types';
+import { aheadOf, listBranches, listTags, listWorktrees, mergedInto, recentCheckouts, remoteDefaultBranch, repoState } from '../git/queries';
+import { BaseBranch, BranchRef, Git, RepoState, TagRef, Worktree } from '../git/types';
 import { resolveBaseBranch } from './base';
 
 export interface RepoSnapshot {
@@ -13,6 +13,8 @@ export interface RepoSnapshot {
   merged: Set<string>;
   recent: string[];
   state: RepoState;
+  /** The main folder first; empty when git cannot list them. */
+  worktrees: Worktree[];
 }
 
 export async function loadSnapshot(
@@ -26,11 +28,12 @@ export async function loadSnapshot(
     }
   };
   aborted();
-  const [remoteOut, branches, state, recent] = await Promise.all([
+  const [remoteOut, branches, state, recent, worktrees] = await Promise.all([
     git.run(['remote'], { signal }),
     listBranches(git),
     repoState(git),
     recentCheckouts(git),
+    listWorktrees(git).catch(() => []),
   ]);
   aborted();
   const remotes = remoteOut.split('\n').filter(Boolean);
@@ -60,7 +63,7 @@ export async function loadSnapshot(
       merged.delete(base.local);
     }
   }
-  return { root: git.root, branches, remotes, tags, base, aheadOfBase, merged, recent, state };
+  return { root: git.root, branches, remotes, tags, base, aheadOfBase, merged, recent, state, worktrees };
 }
 
 function sameRecord<T extends object>(a: T | undefined, b: T | undefined): boolean {
@@ -89,6 +92,7 @@ export function sameSnapshot(a: RepoSnapshot, b: RepoSnapshot): boolean {
     sameList(a.branches, b.branches, sameRecord) &&
     sameList(a.remotes, b.remotes) &&
     sameList(a.tags, b.tags, sameRecord) &&
+    sameList(a.worktrees, b.worktrees, sameRecord) &&
     sameList(a.recent, b.recent) &&
     sameRecord(a.base, b.base) &&
     sameRecord(a.state, b.state) &&

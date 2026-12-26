@@ -1,4 +1,4 @@
-import { BranchRef, ChangeStatus, Commit, FileChange, TagRef } from './types';
+import { BranchRef, ChangeStatus, Commit, FileChange, TagRef, Worktree } from './types';
 
 export const REF_FORMAT = [
   '%(refname)',
@@ -170,4 +170,16 @@ export function parseAheadBehind(out: string): Map<string, number> {
     map.set(name, Number(counts.split(' ')[0]));
   }
   return map;
+}
+
+/** Parses `worktree list --porcelain`: blocks separated by blank lines, the main worktree first. */
+export function parseWorktrees(out: string): Omit<Worktree, 'missing'>[] {
+  return out
+    .split('\n\n')
+    .filter((block) => block.startsWith('worktree '))
+    .map((block, i) => {
+      const lines = block.split('\n');
+      const branch = lines.find((l) => l.startsWith('branch refs/heads/'))?.slice('branch refs/heads/'.length);
+      return { path: lines[0].slice('worktree '.length), branch, isMain: i === 0 };
+    });
 }

@@ -48,6 +48,17 @@ export interface TagRef {
   isHead: boolean;
 }
 
+/** A folder with its own checkout of the repository. */
+export interface Worktree {
+  path: string;
+  /** Local branch name; undefined when detached or bare. */
+  branch?: string;
+  /** The folder of the original repository, which git never removes. */
+  isMain: boolean;
+  /** The folder is gone but git still keeps its record. */
+  missing: boolean;
+}
+
 export interface Commit {
   hash: string;
   shortHash: string;

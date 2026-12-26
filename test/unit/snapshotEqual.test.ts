@@ -15,6 +15,7 @@ function snap(extra: Partial<RepoSnapshot> = {}): RepoSnapshot {
     branches: [br('develop', { isHead: true }), br('feature/a', { upstream: 'origin/feature/a' })],
     remotes: ['origin'],
     tags: [{ name: 'v1', hash: 'h', time: 1, isHead: false }],
+    worktrees: [{ path: '/w', branch: 'feature/a', isMain: false, missing: false }],
     base: { name: 'develop', compareRef: 'origin/develop', local: 'develop', remoteRef: 'origin/develop' },
     aheadOfBase: new Map([['feature/a', 2]]),
     merged: new Set(['feature/m']),
@@ -52,6 +53,12 @@ describe('sameSnapshot', () => {
     ).toBe(false);
     expect(sameSnapshot(snap(), snap({ base: undefined }))).toBe(false);
     expect(sameSnapshot(snap(), snap({ base: { name: 'main', compareRef: 'main', local: 'main' } }))).toBe(false);
+  });
+
+  it('detects worktree changes', () => {
+    const w = { path: '/w', branch: 'feature/a', isMain: false, missing: false };
+    expect(sameSnapshot(snap(), snap({ worktrees: [{ ...w, missing: true }] }))).toBe(false);
+    expect(sameSnapshot(snap(), snap({ worktrees: [w, { ...w, path: '/v', branch: 'b' }] }))).toBe(false);
   });
 
   it('detects remote and recent-order changes', () => {

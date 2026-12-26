@@ -10,10 +10,11 @@ import {
   parseRecentCheckouts,
   parseRefs,
   parseTags,
+  parseWorktrees,
   REF_FORMAT,
   TAG_FORMAT,
 } from './parse';
-import { BranchRef, Commit, ConflictFile, FileChange, Git, GitError, HistoryEntry, RepoState, TagRef } from './types';
+import { BranchRef, Commit, ConflictFile, FileChange, Git, GitError, HistoryEntry, RepoState, TagRef, Worktree } from './types';
 
 export async function listBranches(git: Git): Promise<BranchRef[]> {
   const remotes = (await git.run(['remote'])).split('\n').filter(Boolean);
@@ -47,6 +48,26 @@ export async function listTags(git: Git, detached: boolean): Promise<TagRef[]> {
     detached ? git.run(['rev-parse', 'HEAD']) : undefined,
   ]);
   return parseTags(out, head?.trim());
+}
+
+/** Every folder of this repository, the main one first. */
+export async function listWorktrees(git: Git): Promise<Worktree[]> {
+  const listed = parseWorktrees(await git.run(['worktree', 'list', '--porcelain']));
+  return Promise.all(
+    listed.map(async (w) => {
+      let dir = path.resolve(w.path);
+      if (w.isMain) {
+        // For a submodule git lists its git directory; core.worktree points from there to the real folder.
+        const real = await git.run(['config', '--get', 'core.worktree']).catch(() => '');
+        dir = path.resolve(dir, real.trim());
+      }
+      const missing = await fs.access(dir).then(
+        () => false,
+        () => true,
+      );
+      return { ...w, path: dir, missing };
+    }),
+  );
 }
 
 const FALLBACK_CONCURRENCY = 8;

@@ -5,6 +5,7 @@ import {
   parseRecentCheckouts,
   parseRefs,
   parseTrack,
+  parseWorktrees,
 } from '../../src/git/parse';
 
 const H1 = 'a'.repeat(40);
@@ -112,5 +113,29 @@ describe('parseLog', () => {
   });
   it('splits multiple parents', () => {
     expect(parseLog(`${H3}\0ccccccc\0${H1} ${H2}\0A\0five\0merge\x1e`)[0].parents).toEqual([H1, H2]);
+  });
+});
+
+describe('parseWorktrees', () => {
+  it('reads paths with spaces, detached and locked entries; the first is main', () => {
+    const out = [
+      `worktree /tmp/repo\nHEAD ${H1}\nbranch refs/heads/main\n`,
+      `worktree /tmp/a b\nHEAD ${H1}\nbranch refs/heads/feature/x\n`,
+      `worktree /tmp/d\nHEAD ${H2}\ndetached\n`,
+      `worktree /tmp/l\nHEAD ${H3}\nbranch refs/heads/y\nlocked on a usb drive\n`,
+    ].join('\n') + '\n';
+    expect(parseWorktrees(out)).toEqual([
+      { path: '/tmp/repo', branch: 'main', isMain: true },
+      { path: '/tmp/a b', branch: 'feature/x', isMain: false },
+      { path: '/tmp/d', branch: undefined, isMain: false },
+      { path: '/tmp/l', branch: 'y', isMain: false },
+    ]);
+  });
+
+  it('handles empty output and a bare main repository', () => {
+    expect(parseWorktrees('')).toEqual([]);
+    expect(parseWorktrees('worktree /tmp/r.git\nbare\n\n')).toEqual([
+      { path: '/tmp/r.git', branch: undefined, isMain: true },
+    ]);
   });
 });
