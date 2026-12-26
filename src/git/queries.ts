@@ -56,19 +56,32 @@ export async function listWorktrees(git: Git): Promise<Worktree[]> {
   const here = await realPath(git.root);
   return Promise.all(
     listed.map(async (w) => {
-      let dir = path.resolve(w.path);
-      if (w.isMain) {
-        // For a submodule git lists its git directory; core.worktree points from there to the real folder.
-        const real = await git.run(['config', '--get', 'core.worktree']).catch(() => '');
-        dir = path.resolve(dir, real.trim());
-      }
+      const listedDir = path.resolve(w.path);
+      const dir = w.isMain && !w.bare ? await mainFolder(git, listedDir) : listedDir;
       // Something may have recreated a deleted folder; without its .git file it is no worktree.
-      const missing = !(await exists(w.isMain ? dir : path.join(dir, '.git')));
+      const missing = !(await exists(w.bare ? dir : path.join(dir, '.git')));
       const reserved =
         w.branch === undefined && !missing && (await realPath(dir)) !== here ? await reservedBranch(git, dir) : undefined;
       return { ...w, path: dir, branch: w.branch ?? reserved, missing, busy: reserved !== undefined };
     }),
   );
+}
+
+/** The main worktree's folder. For a submodule or a separate git directory, git lists that directory instead. */
+async function mainFolder(git: Git, listed: string): Promise<string> {
+  if (await exists(path.join(listed, '.git'))) {
+    return listed;
+  }
+  const ask = async (...args: string[]): Promise<string> => (await git.run(args).catch(() => '')).trim();
+  const [gitDir, commonDir] = (await ask('rev-parse', '--git-dir', '--git-common-dir')).split('\n');
+  if (gitDir && path.resolve(git.root, gitDir) === path.resolve(git.root, commonDir)) {
+    return path.resolve(await ask('rev-parse', '--show-toplevel') || listed);
+  }
+  // From a linked worktree only core.worktree can tell; sparse checkouts move it to config.worktree.
+  const setting =
+    (await ask('config', '--file', path.join(listed, 'config.worktree'), '--get', 'core.worktree')) ||
+    (await ask('config', '--get', 'core.worktree'));
+  return path.resolve(listed, setting);
 }
 
 const exists = (p: string): Promise<boolean> =>

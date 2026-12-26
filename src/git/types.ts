@@ -55,7 +55,9 @@ export interface Worktree {
   branch?: string;
   /** The folder of the original repository, which git never removes. */
   isMain: boolean;
-  /** The folder, or the `.git` file in it, is gone but git still keeps its record. */
+  /** The main entry is a repository without working files. */
+  bare?: true;
+  /** The folder, or the `.git` file in it, is gone but git still keeps its record. On the main entry: git cannot tell where it is. */
   missing: boolean;
   /** A rebase or bisect of `branch` is in progress there. */
   busy: boolean;

@@ -145,6 +145,16 @@ describe('worktree flows', () => {
       expect(ui.openedFolders).toEqual([]);
     });
 
+    it('opens the worktree although a post-checkout hook failed', async () => {
+      await repo.sh('branch', 'feature/x');
+      const hook = path.join(repo.dir, '.git', 'hooks', 'post-checkout');
+      await fs.mkdir(path.dirname(hook), { recursive: true });
+      await fs.writeFile(hook, '#!/bin/sh\necho "hook broke" >&2\nexit 1\n', { mode: 0o755 });
+      expect(await open('feature/x')).toBe('done');
+      expect(ui.openedFolders).toEqual([path.join(folder, 'feature-x')]);
+      expect(errors()).toEqual(['The worktree for {0} was created, but git reported a problem.']);
+    });
+
     it('opens nothing when git fails', async () => {
       await repo.sh('branch', 'feature/x');
       await fs.writeFile(folder, 'a file');
@@ -224,6 +234,19 @@ describe('worktree flows', () => {
       expect(await exists(dir())).toBe(true);
     });
 
+    it('explains a worktree with submodules, and clears it once its folder is gone', async () => {
+      await repo.sh('-C', dir(), '-c', 'protocol.file.allow=always', 'submodule', 'add', repo.remoteDir, 'sub');
+      await repo.sh('-C', dir(), 'commit', '-m', 'sub');
+      expect(await remove('feature/x')).toBe('failed');
+      expect(errors()).toEqual([
+        'The worktree for {0} contains submodules, so git cannot delete it. Delete its folder yourself, then use Delete Worktree to clear the record.',
+      ]);
+      expect(await exists(dir())).toBe(true);
+      await fs.rm(dir(), { recursive: true });
+      expect(await remove('feature/x')).toBe('done');
+      expect(await count()).toBe(1);
+    });
+
     it('keeps a locked folder', async () => {
       await repo.sh('worktree', 'lock', dir());
       expect(await remove('feature/x')).toBe('failed');
@@ -243,6 +266,57 @@ describe('worktree flows', () => {
       expect(errors()).toEqual(['{0} has no worktree that can be deleted.']);
       expect(ui.of('confirm')).toEqual([]);
       expect(await exists(repo.dir)).toBe(true);
+    });
+  });
+
+  describe('unusual repositories', () => {
+    const base = (): string => path.dirname(folder);
+    const add = (git: Git, dir: string, branch: string): Promise<string> => git.run(['worktree', 'add', '-b', branch, dir]);
+
+    it('puts worktrees beside those of a hidden bare repository', async () => {
+      const proj = path.join(base(), 'proj');
+      await repo.sh('clone', '--bare', repo.remoteDir, path.join(proj, '.bare'));
+      const first = path.join(proj, 'first');
+      await add(createGit('git', path.join(proj, '.bare')), first, 'first');
+      expect(await open('develop', createGit('git', first))).toBe('done');
+      expect(ui.openedFolders).toEqual([path.join(proj, 'develop')]);
+    });
+
+    it('drops .git from the name of a bare repository', async () => {
+      const bare = path.join(base(), 'lib.git');
+      await repo.sh('clone', '--bare', repo.remoteDir, bare);
+      const first = path.join(base(), 'first');
+      await add(createGit('git', bare), first, 'first');
+      expect(await open('develop', createGit('git', first))).toBe('done');
+      expect(ui.openedFolders).toEqual([path.join(base(), 'lib.worktrees', 'develop')]);
+    });
+
+    it('handles a repository whose git directory is elsewhere', async () => {
+      const app = path.join(base(), 'app');
+      await repo.sh('clone', '--separate-git-dir', path.join(base(), 'app-store.git'), repo.remoteDir, app);
+      const git = createGit('git', app);
+      await git.run(['branch', 'a']);
+      await git.run(['branch', 'b']);
+      const dir = path.join(base(), 'app.worktrees');
+      expect(await open('a', git)).toBe('done');
+      // From a linked worktree git cannot tell where the main folder is.
+      const linked = createGit('git', path.join(dir, 'a'));
+      expect(await open('b', linked)).toBe('done');
+      expect(ui.openedFolders).toEqual([path.join(dir, 'a'), path.join(dir, 'b')]);
+      expect(await open('develop', linked)).toBe('failed');
+      expect(errors()).toEqual(['git does not know where the main worktree with {0} is. Open its folder yourself.']);
+    });
+
+    it('stays out of .git for a submodule with its own worktree settings', async () => {
+      await repo.sh('-c', 'protocol.file.allow=always', 'submodule', 'add', repo.remoteDir, 'sub');
+      const sub = path.join(await fs.realpath(repo.dir), 'sub');
+      const git = createGit('git', sub);
+      await git.run(['sparse-checkout', 'init']);
+      await git.run(['branch', 'y']);
+      const linked = path.join(base(), 'linked');
+      await add(git, linked, 'x');
+      expect(await open('y', createGit('git', linked))).toBe('done');
+      expect(ui.openedFolders).toEqual([path.join(path.dirname(sub), 'sub.worktrees', 'y')]);
     });
   });
 });

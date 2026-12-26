@@ -135,7 +135,7 @@ describe('parseWorktrees', () => {
   it('handles empty output and a bare main repository', () => {
     expect(parseWorktrees('')).toEqual([]);
     expect(parseWorktrees('worktree /tmp/r.git\nbare\n\n')).toEqual([
-      { path: '/tmp/r.git', branch: undefined, isMain: true },
+      { path: '/tmp/r.git', branch: undefined, isMain: true, bare: true },
     ]);
   });
 });

@@ -237,6 +237,9 @@ export async function deleteLocalFlow(c: FlowCtx, b: BranchRef): Promise<FlowRes
     return 'failed';
   }
   const elsewhere = openElsewhere(snap, b.name);
+  if (elsewhere?.missing) {
+    return reportMissing(c, b.name, elsewhere);
+  }
   if (elsewhere) {
     const args = [b.name, elsewhere.path];
     ui.error(
@@ -303,7 +306,7 @@ export async function pullFlow(c: FlowCtx, b: BranchRef): Promise<FlowResult> {
   const { git, ui, snap } = c;
   const elsewhere = openElsewhere(snap, b.name);
   if (elsewhere?.missing) {
-    return reportMissing(c, b.name);
+    return reportMissing(c, b.name, elsewhere);
   }
   if (elsewhere) {
     ui.info({ key: '{0} is open in another worktree. Pull it in that window.', args: [b.name] });
@@ -346,13 +349,21 @@ export async function syncFlow(c: FlowCtx): Promise<FlowResult> {
   if (!base?.local || !base.remoteRef) {
     return 'done';
   }
+  const elsewhere = openElsewhere(snap, base.local);
   try {
     if (snap.state.head === base.local) {
       await ops.mergeFfOnly(git, base.remoteRef);
-    } else if (openElsewhere(snap, base.local)) {
+    } else if (elsewhere) {
       // git refuses to move a branch under another folder's files.
       if ((await ops.countNotIn(git, `refs/remotes/${base.remoteRef}`, base.local)) > 0) {
-        ui.info({ key: 'Fetched. Local {0} was not updated because it is open in another worktree.', args: [base.local] });
+        ui.info(
+          elsewhere.missing && !elsewhere.isMain
+            ? {
+                key: 'Fetched. Local {0} was not updated because its worktree folder no longer exists. Use Delete Worktree to clear its record first.',
+                args: [base.local],
+              }
+            : { key: 'Fetched. Local {0} was not updated because it is open in another worktree.', args: [base.local] },
+        );
       }
     } else {
       const up = remoteOf(snap, base.remoteRef);

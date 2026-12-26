@@ -1,7 +1,8 @@
 import { existsSync } from 'fs';
 import * as ops from '../git/operations';
+import { listWorktrees } from '../git/queries';
 import { BranchRef, GitError, Worktree } from '../git/types';
-import { openElsewhere, worktreePath } from '../model/worktrees';
+import { openElsewhere, worktreePath, worktreesDir } from '../model/worktrees';
 import type { FlowCtx } from './branchFlows';
 import type { FlowResult } from './ui';
 
@@ -26,7 +27,7 @@ export async function openInNewWindowFlow(c: FlowCtx, b: BranchRef): Promise<Flo
     }
     // git refuses a path it still has on record, even when the folder is gone.
     const taken = (p: string): boolean => existsSync(p) || snap.worktrees.some((w) => w.path === p);
-    const dir = worktreePath(snap.worktrees[0].path, name, taken);
+    const dir = worktreePath(worktreesDir(snap.worktrees[0], git.root), name, taken);
     if (local) {
       await ops.addWorktree(git, dir, name);
     } else {
@@ -35,12 +36,22 @@ export async function openInNewWindowFlow(c: FlowCtx, b: BranchRef): Promise<Flo
     await ui.openFolder(dir);
     return 'done';
   } catch (e) {
+    // A failing post-checkout hook makes git report an error after the worktree is complete.
+    const made = e instanceof GitError && (await listWorktrees(git).catch(() => [])).find((w) => w.branch === name && !w.missing);
+    if (made) {
+      ui.error({ key: 'The worktree for {0} was created, but git reported a problem.', args: [name] }, e);
+      return openExisting(c, name, made);
+    }
     ui.error({ key: 'Could not open {0} in a new window.', args: [name] }, e);
     return 'failed';
   }
 }
 
-export function reportMissing(c: FlowCtx, branch: string): FlowResult {
+export function reportMissing(c: FlowCtx, branch: string, w: Worktree): FlowResult {
+  if (w.isMain) {
+    c.ui.error({ key: 'git does not know where the main worktree with {0} is. Open its folder yourself.', args: [branch] });
+    return 'failed';
+  }
   c.ui.error({ key: 'The worktree folder for {0} no longer exists. Use Delete Worktree to clear its record first.', args: [branch] });
   return 'failed';
 }
@@ -48,7 +59,7 @@ export function reportMissing(c: FlowCtx, branch: string): FlowResult {
 /** Opens the folder that already has `branch`. */
 export async function openExisting(c: FlowCtx, branch: string, w: Worktree): Promise<FlowResult> {
   if (w.missing) {
-    return reportMissing(c, branch);
+    return reportMissing(c, branch, w);
   }
   try {
     await c.ui.openFolder(w.path);
@@ -62,7 +73,7 @@ export async function openExisting(c: FlowCtx, branch: string, w: Worktree): Pro
 /** For actions git refuses because another folder has `branch`: offers that folder instead. */
 export async function offerExisting(c: FlowCtx, branch: string, w: Worktree): Promise<FlowResult> {
   if (w.missing) {
-    return reportMissing(c, branch);
+    return reportMissing(c, branch, w);
   }
   const choice = await c.ui.confirm({ key: '{0} is open in another worktree.', args: [branch] }, [{ key: 'Open Worktree in New Window' }]);
   return choice === undefined ? 'cancelled' : openExisting(c, branch, w);
@@ -102,6 +113,11 @@ export async function removeWorktreeFlow(c: FlowCtx, b: BranchRef): Promise<Flow
   } catch (e) {
     if (e instanceof GitError && e.stderr.includes('modified or untracked files')) {
       ui.error({ key: 'The worktree for {0} has uncommitted changes, so it was kept.', args: [b.name] });
+    } else if (e instanceof GitError && e.stderr.includes('containing submodules')) {
+      ui.error({
+        key: 'The worktree for {0} contains submodules, so git cannot delete it. Delete its folder yourself, then use Delete Worktree to clear the record.',
+        args: [b.name],
+      });
     } else {
       ui.error({ key: 'Could not delete the worktree for {0}.', args: [b.name] }, e);
     }

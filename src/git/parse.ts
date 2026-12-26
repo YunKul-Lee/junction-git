@@ -180,6 +180,7 @@ export function parseWorktrees(out: string): Omit<Worktree, 'missing' | 'busy'>[
     .map((block, i) => {
       const lines = block.split('\n');
       const branch = lines.find((l) => l.startsWith('branch refs/heads/'))?.slice('branch refs/heads/'.length);
-      return { path: lines[0].slice('worktree '.length), branch, isMain: i === 0 };
+      const bare = lines.includes('bare') ? { bare: true as const } : {};
+      return { path: lines[0].slice('worktree '.length), branch, isMain: i === 0, ...bare };
     });
 }

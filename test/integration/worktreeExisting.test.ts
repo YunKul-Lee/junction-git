@@ -166,6 +166,28 @@ describe('existing flows with a branch open in another folder', () => {
     expect(ui.of('error')).toEqual([]);
   });
 
+  it('delete and sync say when the worktree folder is gone', async () => {
+    await fs.rm(side, { recursive: true });
+    const c = await ctx();
+    expect(await deleteLocalFlow(c, ref(c, 'feature/x'))).toBe('failed');
+    expect(ui.of('error').map((e) => e.msg)).toEqual([
+      { key: 'The worktree folder for {0} no longer exists. Use Delete Worktree to clear its record first.', args: ['feature/x'] },
+    ]);
+
+    await repo.sh('switch', '-c', 'mine');
+    await repo.sh('worktree', 'prune');
+    await repo.sh('worktree', 'add', side, 'develop');
+    await advance('develop');
+    await fs.rm(side, { recursive: true });
+    expect(await syncFlow(await ctx())).toBe('done');
+    expect(ui.of('info').map((i) => i.msg)).toEqual([
+      {
+        key: 'Fetched. Local {0} was not updated because its worktree folder no longer exists. Use Delete Worktree to clear its record first.',
+        args: ['develop'],
+      },
+    ]);
+  });
+
   it('sync says nothing when the base branch open elsewhere is up to date', async () => {
     expect(await syncFlow(await ctx(linked))).toBe('done');
     expect(ui.of('info')).toEqual([]);
